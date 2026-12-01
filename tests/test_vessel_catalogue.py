@@ -33,7 +33,7 @@ class VesselCatalogueTests(unittest.TestCase):
         self.assertNotIn("lander01", self.srvs)
 
     def test_rhino_is_an_srv(self):
-        self.assertEqual(self.srvs["rhino"], "Rhino")
+        self.assertEqual(self.srvs["mev_rhino"], "Rhino")
 
     def test_new_vessel_image_mappings_reference_known_vessels(self):
         known_vessels = (
