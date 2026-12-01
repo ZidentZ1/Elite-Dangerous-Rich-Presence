@@ -62,6 +62,28 @@ The app matches the game's journal identifier to `SHIP_IMAGES` in `elite_dangero
 | Scorpion | `combat_multicrew_srv_01` | [Open image](https://cms-cdn.zaonce.net/2024-04/elite-dangerous-odyssey-scorpion-srv-thumbnail_1920x1080.jpg) |
 | Rhino | `mev_rhino` | [Open image](https://clan.fastly.steamstatic.com/images/8337594/1cb8fa5f125bd6e85c98998a42378312a3baf7bf.png) |
 
+
+## Ship-launched fighters
+
+The app recognises all six fighter types by their journal identifiers:
+
+| Fighter | Journal ID | Image |
+| --- | --- | --- |
+| F63 Condor | `federation_fighter` | No verified direct official image URL |
+| GU-97 | `empire_fighter` | No verified direct official image URL |
+| Taipan | `independent_fighter` | No verified direct official image URL |
+| XG7 Trident | `gdn_hybrid_fighter_v1` | No verified direct official image URL |
+| XG8 Javelin | `gdn_hybrid_fighter_v2` | No verified direct official image URL |
+| XG9 Lance | `gdn_hybrid_fighter_v3` | No verified direct official image URL |
+
+Frontier's official material confirms the fighter models, but its public store page does not expose individual fighter image files like it does for purchasable ships. The official videos below show the fighter families, but their thumbnails are not separate, model-specific images. The app therefore keeps the standard Elite Dangerous icon for these six fighters until direct official artwork URLs are available. It does not substitute fan artwork.
+
+- [Official Elite Dangerous Guardian Fighters video](https://www.youtube.com/watch?v=B9hu4DXno5w)
+- [Official Elite Dangerous ship-launched fighter combat video](https://www.youtube.com/watch?v=TLvVqRPVSWI)
+- [EDDI fighter journal identifiers](https://github.com/EDCD/EDDI/blob/6e73a37d5308cf8e65bd715f4b2edb5e5c0d34ea/DataDefinitions/VesselDefinition.cs)
+
+Fighter type detection uses the `RestockVehicle` event to associate a fighter model with its hangar ID, then uses that ID from `LaunchFighter`. If the current journal file does not contain the corresponding restock event, the app displays the generic label `Ship-Launched Fighter` and the default icon.
+
 ## Scarab SRV
 
 The game catalogue identifies the Scarab as `testbuggy`. Frontier's public guide shows the Scarab, but I could not verify a direct public image-file URL for it on the official store or equipment pages. The app therefore uses its standard Elite Dangerous presence icon for the Scarab instead of a broken image or an unofficial substitute.
