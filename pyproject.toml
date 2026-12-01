@@ -1,7 +1,7 @@
 [project]
 name = "elite-dangerous-rich-presence"
 version = "5.12"
-description = "A standalone Discord Rich Presence application which hides in the System Tray."
+description = "A community-maintained Discord Rich Presence application for Elite Dangerous, based on VeeLume’s original MIT-licensed project."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
