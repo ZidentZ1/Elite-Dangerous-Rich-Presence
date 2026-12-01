@@ -1,0 +1,91 @@
+"""Exercise journal events added by the fork.
+
+These tests run on Windows because the application targets Windows and its settings
+module reads the current user's USERPROFILE to locate the journal directory.
+"""
+import unittest
+
+from elite_dangerous_rich_presence.event_processor import EventProcessor, SHIP_IMAGES, Status
+
+
+class EventProcessorTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.processor = EventProcessor()
+
+    async def test_nomad_load_game_is_ship_launched_vessel(self):
+        await self.processor({
+            "event": "LoadGame",
+            "Commander": "TestCommander",
+            "Ship": "Lander01",
+            "Ship_Localised": "Nomad",
+            "GameMode": "Solo",
+        })
+        self.assertEqual(self.processor.status, Status.SLV)
+        self.assertEqual(self.processor.slv, "lander01")
+        self.assertIsNone(self.processor.srv)
+        self.assertEqual(self.processor.rpc_dict()["large_image"], SHIP_IMAGES["lander01"])
+
+    async def test_nomad_launch_fighter_event_is_not_a_fighter_or_srv(self):
+        await self.processor({
+            "event": "LaunchFighter",
+            "PlayerControlled": True,
+            "Loadout": "galactic",
+            "ID": 173,
+        })
+        self.assertEqual(self.processor.status, Status.SLV)
+        self.assertEqual(self.processor.slv, "lander01")
+        self.assertIsNone(self.processor.srv)
+
+    async def test_rhino_is_handled_as_srv(self):
+        await self.processor({
+            "event": "LaunchSRV",
+            "PlayerControlled": True,
+            "SRVType": "rhino",
+            "SRVType_Localised": "Rhino",
+        })
+        self.assertEqual(self.processor.status, Status.SRV)
+        self.assertEqual(self.processor.srv, "rhino")
+        self.assertIsNone(self.processor.slv)
+
+    async def test_fleet_carrier_presence(self):
+        await self.processor({
+            "event": "Location",
+            "StarSystem": "Synuefe NL-N c23-4",
+            "Docked": True,
+            "StationName": "FC P07-V3L",
+            "StationType": "FleetCarrier",
+        })
+        await self.processor({
+            "event": "CarrierStats",
+            "Name": "Andersen",
+            "Callsign": "P07-V3L",
+        })
+        await self.processor({
+            "event": "CarrierJumpRequest",
+            "SystemName": "Colonia",
+        })
+
+        self.assertEqual(self.processor.carrier_name, "Andersen")
+        self.assertEqual(self.processor.carrier_callsign, "P07-V3L")
+        self.assertEqual(self.processor.carrier_system, "Synuefe NL-N c23-4")
+        self.assertEqual(self.processor.carrier_destination, "Colonia")
+        self.assertIn("Andersen", self.processor.rpc_dict()["large_text"])
+        self.assertIn("Colonia", self.processor.rpc_dict()["large_text"])
+
+    async def test_new_ship_journal_identifier_sets_ship_image(self):
+        await self.processor({
+            "event": "LoadGame",
+            "Commander": "TestCommander",
+            "Ship": "AnacondaMkII",
+            "GameMode": "Solo",
+        })
+        self.assertEqual(self.processor.ship, "anacondamkii")
+        await self.processor({"event": "Loadout", "Ship": "AnacondaMkII"})
+        self.assertEqual(
+            self.processor.rpc_dict()["large_image"],
+            SHIP_IMAGES["anacondamkii"],
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
