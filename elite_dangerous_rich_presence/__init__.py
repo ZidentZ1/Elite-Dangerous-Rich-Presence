@@ -10,5 +10,5 @@ API_LATEST_RELEASE_URL = (
 
 VESSELS_URL = (
     "https://raw.githubusercontent.com/ZidentZ1/Elite-Dangerous-Rich-Presence/"
-    "refs/heads/master/elite_dangerous_rich_presence/vessels.json"
+    "refs/heads/feature/2026-ships-and-presence/elite_dangerous_rich_presence/vessels.json"
 )
