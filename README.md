@@ -93,6 +93,12 @@
 
 
 ## Fork updates
+### Where to edit ships and images
+
+The vessel list is maintained in [vessels.json](https://github.com/ZidentZ1/Elite-Dangerous-Rich-Presence/blob/feature/2026-ships-and-presence/elite_dangerous_rich_presence/vessels.json). It is source data, so you will not see it beside the `.exe` unless you open the packaged app's `_internal/elite_dangerous_rich_presence` folder. The Windows build now bundles this file and also refreshes it from this repository when the app starts.
+
+Ship journal IDs and display names live under `SHIPS`. SRVs live under `SRVS`, ship-launched vehicles under `SLVS`, suits under `SUITS`, and image URLs under `SHIP_IMAGES`. The image mapping key must match the journal ID.
+
 
 This fork adds support for the following newer vessels:
 
