@@ -5,6 +5,9 @@ on:
   push:
     branches:
       - "feature/2026-ships-and-presence"
+  pull_request:
+    branches:
+      - master
 
 permissions:
   contents: read
