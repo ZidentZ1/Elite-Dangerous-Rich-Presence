@@ -56,8 +56,9 @@ SHIPS: dict[str, str] = _VESSEL_DATA.get("SHIPS", {})
 SUITS: dict[str, str] = _VESSEL_DATA.get("SUITS", {})
 SRVS: dict[str, str] = _VESSEL_DATA.get("SRVS", {})
 SLVS: dict[str, str] = _VESSEL_DATA.get("SLVS", {})
+FIGHTERS: dict[str, str] = _VESSEL_DATA.get("FIGHTERS", {})
 SHIP_IMAGES: dict[str, str] = _VESSEL_DATA.get("SHIP_IMAGES", {})
-VESSELS = SHIPS | SUITS | SRVS | SLVS
+VESSELS = SHIPS | SUITS | SRVS | SLVS | FIGHTERS
 
 DEFAULT_IMAGE = "elite-dangerous-logo-2018"
 
@@ -71,6 +72,7 @@ class Status(Enum):
     LANDED = auto()
     SRV = auto()
     SLV = auto()
+    FIGHTER = auto()
     ON_FOOT_STATION = auto()
     ON_FOOT_PLANET = auto()
 
@@ -144,6 +146,9 @@ class EventProcessor:
         self.srv: str | None = None
         self.srv_display: str | None = None
         self.slv: str | None = None
+        self.fighter: str | None = None
+        self.fighter_id: int | None = None
+        self.fighter_types_by_id: dict[int, str] = {}
         self.multicrew_mode: str | None = None
         self.multicrew_size = 0
         self.secs_elapsed = 0
@@ -426,14 +431,62 @@ class EventProcessor:
                 self.slv = None
             return
 
+        if event_name == "RestockVehicle":
+            # RestockVehicle identifies the fighter model and its hangar ID.
+            # LaunchFighter later supplies that same ID when the player launches it.
+            fighter_type = _key(event.get("Type"))
+            fighter_id = event.get("ID")
+            if fighter_type in FIGHTERS and fighter_id is not None:
+                try:
+                    self.fighter_types_by_id[int(fighter_id)] = fighter_type
+                except (TypeError, ValueError):
+                    logger.debug("Ignoring invalid fighter ID: {fighter_id}", fighter_id=fighter_id)
+            return
+
         if event_name == "LaunchFighter" and event.get("PlayerControlled", False):
-            # Frontier logs Nomad launches as LaunchFighter. Its three journal
-            # loadouts are base, galactic and stellar. See EDCD/EDDI issue #2849.
-            if str(event.get("Loadout", "")).strip().lower() in {"base", "galactic", "stellar"}:
+            loadout = str(event.get("Loadout", "")).strip().lower()
+
+            # Frontier logs the Nomad using LaunchFighter on some game builds.
+            # Its loadout names are distinct from standard SLF loadout names.
+            if loadout in {"base", "galactic", "stellar"}:
                 self.status = Status.SLV
                 self.slv = "lander01"
                 self.srv = None
                 self.srv_display = None
+                self.fighter = None
+                self.fighter_id = None
+                return
+
+            raw_fighter_id = event.get("ID")
+            try:
+                fighter_id = int(raw_fighter_id) if raw_fighter_id is not None else None
+            except (TypeError, ValueError):
+                fighter_id = None
+
+            self.status = Status.FIGHTER
+            self.fighter_id = fighter_id
+            self.fighter = (
+                self.fighter_types_by_id.get(fighter_id)
+                if fighter_id is not None
+                else None
+            )
+            self.srv = None
+            self.srv_display = None
+            self.slv = None
+            return
+
+        if event_name in {"DockFighter", "FighterDestroyed"}:
+            event_fighter_id = event.get("ID")
+            if (
+                event_name == "DockFighter"
+                or self.fighter_id is None
+                or event_fighter_id is None
+                or str(event_fighter_id) == str(self.fighter_id)
+            ):
+                self.fighter = None
+                self.fighter_id = None
+                if self.status is Status.FIGHTER:
+                    self.status = Status.NORMAL_SPACE
             return
 
         if event_name in {"DockSRV", "SRVDestroyed"}:
@@ -484,18 +537,23 @@ class EventProcessor:
         if conf.power and self.power:
             large_text.append(self.power)
 
-        if self.status is Status.SLV and self.slv:
+        if self.status is Status.FIGHTER:
+            active_vessel = self.fighter
+        elif self.status is Status.SLV and self.slv:
             active_vessel = self.slv
         elif self.status is Status.SRV and self.srv:
             active_vessel = self.srv
         else:
             active_vessel = self.ship
 
-        active_name = (
-            self.srv_display
-            if self.status is Status.SRV and self.srv_display
-            else VESSELS.get(active_vessel or "", _readable(active_vessel))
-        )
+        if self.status is Status.FIGHTER:
+            active_name = FIGHTERS.get(self.fighter or "", "Ship-Launched Fighter")
+        else:
+            active_name = (
+                self.srv_display
+                if self.status is Status.SRV and self.srv_display
+                else VESSELS.get(active_vessel or "", _readable(active_vessel))
+            )
         if conf.ship_text and active_name:
             large_text.append(active_name)
 
@@ -535,6 +593,8 @@ class EventProcessor:
                     details += f" - {srv_name}"
                 case Status.SLV:
                     details += f" - {SLVS.get(self.slv or '', 'Ship-launched vessel')}"
+                case Status.FIGHTER:
+                    details += f" - {FIGHTERS.get(self.fighter or '', 'Ship-Launched Fighter')}"
                 case Status.ON_FOOT_STATION:
                     details += " - On Station"
                 case Status.ON_FOOT_PLANET:
