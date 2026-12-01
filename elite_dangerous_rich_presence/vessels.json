@@ -59,7 +59,7 @@
   "SRVS": {
     "testbuggy": "SRV",
     "combat_multicrew_srv_01": "Scorpion",
-    "rhino": "Rhino"
+    "mev_rhino": "Rhino"
   },
   "SHIP_IMAGES": {
     "lakonminer": "https://mnd-assets-bunny.mynewsdesk.com/image/upload/ar_16%3A9%2Cc_fill%2Cdpr_auto%2Cf_auto%2Cg_auto%2Cq_auto%3Agood%2Cw_1782/rfkoj5uj7m308xhgxc09y6?fmt=jpeg",
@@ -68,7 +68,7 @@
     "mediumtransport01": "https://i.ytimg.com/vi/33rQgn8_kgY/maxresdefault.jpg",
     "anacondamkii": "https://i.ytimg.com/vi/SNUBEG6GQJ8/maxresdefault.jpg",
     "lander01": "https://clan.fastly.steamstatic.com/images/8337594/92c96a5fbbc15a7483acf15dae41405a1f45c440.png",
-    "rhino": "https://clan.fastly.steamstatic.com/images/8337594/1cb8fa5f125bd6e85c98998a42378312a3baf7bf.png"
+    "mev_rhino": "https://clan.fastly.steamstatic.com/images/8337594/1cb8fa5f125bd6e85c98998a42378312a3baf7bf.png"
   },
   "SLVS": {
     "lander01": "Nomad"
