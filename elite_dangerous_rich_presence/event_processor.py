@@ -541,7 +541,7 @@ class EventProcessor:
                     details += " - On Planet"
 
         if conf.ship_icon and active_vessel:
-            large_image = SHIP_IMAGES.get(active_vessel, active_vessel)
+            large_image = SHIP_IMAGES.get(active_vessel, DEFAULT_IMAGE)
 
         return {
             "state": " | ".join(state) or None,
