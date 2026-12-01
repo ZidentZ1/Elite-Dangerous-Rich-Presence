@@ -40,8 +40,8 @@ class EventProcessorTests(unittest.IsolatedAsyncioTestCase):
         await self.processor({
             "event": "LaunchSRV",
             "PlayerControlled": True,
-            "SRVType": "rhino",
-            "SRVType_Localised": "Rhino",
+            "SRVType": "MEV_Rhino",
+            "SRVType_Localised": "SRV Rhino",
         })
         self.assertEqual(self.processor.status, Status.SRV)
         self.assertEqual(self.processor.srv, "rhino")
