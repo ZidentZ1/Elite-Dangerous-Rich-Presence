@@ -1,0 +1,13 @@
+# Changelog
+
+## 5.11
+
+- Added Type-11 Prospector, Caspian Explorer, Kestrel Mk II, Lynx Highliner and Anaconda Mk II.
+- Added Nomad and Rhino vehicle names and image mappings.
+- Added externally hosted vessel artwork for the new ships and vehicles.
+- Added Fleet Carrier name, callsign, location and pending jump destination to Rich Presence.
+- Added a Carrier Info setting.
+- Added CarrierBuy, CarrierStats, CarrierLocation, CarrierJumpRequest, CarrierJumpCancelled and carrier rename journal events.
+- Improved journal field handling and unknown SRV fallbacks.
+- Made the bundled vessel database available when the remote catalogue cannot be reached.
+- Moved release and vessel-data URLs to the fork.
