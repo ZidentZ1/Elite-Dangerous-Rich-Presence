@@ -9,12 +9,12 @@ This application uses the original upstream Discord Application ID. Existing ups
 | Type-11 Prospector | [Bastion press image](https://www.mynewsdesk.com/uk/bastion-uk/news/brace-for-impact-the-lakon-type-11-prospector-launches-today-in-arx-early-access-501568) |
 | Caspian Explorer | [Elite Dangerous on X](https://x.com/EliteDangerous/status/2037219312327385113) |
 | Kestrel Mk II | [Gizmodo coverage](https://es.gizmodo.com/velocidad-fuego-y-riesgo-asi-es-la-kestrel-mk-ii-de-elite-dangerous-2000223195) |
-| Lynx Highliner | [Elite Dangerous release video](https://www.youtube.com/watch?v=33rQgn8_kgY) |
+| Lynx Highliner | [Elite Dangerous official X artwork](https://x.com/EliteDangerous/status/2050277601785118865) |
 | Anaconda Mk II | [Elite Dangerous release video](https://www.youtube.com/watch?v=SNUBEG6GQJ8) |
 | Nomad | [Elite Dangerous Steam announcement](https://store.steampowered.com/news/app/359320/view/694271289525796947) |
 | Rhino SRV | [Elite Dangerous Rhino update](https://store.steampowered.com/news/app/359320/view/694271289525796947) |
 
-The image host controls availability and may change its URLs. If an image stops loading, replace its URL in `SHIP_IMAGES` with another public HTTPS image URL.
+The Lynx image uses a clean official ship render without the large release-trailer title overlay. The image host controls availability and may change its URLs. If an image stops loading, replace its URL in `SHIP_IMAGES` with another public HTTPS image URL.
 
 ## References
 
