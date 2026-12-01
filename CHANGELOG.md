@@ -3,7 +3,7 @@
 ## 5.11
 
 - Added Type-11 Prospector, Caspian Explorer, Kestrel Mk II, Lynx Highliner and Anaconda Mk II.
-- Added Nomad and Rhino vehicle names and image mappings.
+- Added Nomad as a ship-launched vessel (SLV), separate from SRVs, and added Rhino SRV support and image mappings.
 - Added externally hosted vessel artwork for the new ships and vehicles.
 - Added Fleet Carrier name, callsign, location and pending jump destination to Rich Presence.
 - Added a Carrier Info setting.
