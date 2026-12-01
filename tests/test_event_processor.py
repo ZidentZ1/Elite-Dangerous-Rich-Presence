@@ -109,5 +109,57 @@ class EventProcessorTests(unittest.IsolatedAsyncioTestCase):
         )
 
 
+    async def test_all_six_fighters_are_resolved_from_restock_and_launch_events(self):
+        fighter_cases = [
+            ("federation_fighter", "F63 Condor"),
+            ("empire_fighter", "GU-97"),
+            ("independent_fighter", "Taipan"),
+            ("gdn_hybrid_fighter_v1", "XG7 Trident"),
+            ("gdn_hybrid_fighter_v2", "XG8 Javelin"),
+            ("gdn_hybrid_fighter_v3", "XG9 Lance"),
+        ]
+
+        for index, (fighter_type, display_name) in enumerate(fighter_cases, start=100):
+            await self.processor({
+                "event": "RestockVehicle",
+                "Type": fighter_type,
+                "Loadout": "zero",
+                "ID": index,
+                "Count": 1,
+            })
+            await self.processor({
+                "event": "LaunchFighter",
+                "Loadout": "zero",
+                "ID": index,
+                "PlayerControlled": True,
+            })
+
+            self.assertEqual(self.processor.status, Status.FIGHTER)
+            self.assertEqual(self.processor.fighter, fighter_type)
+            self.assertIn(display_name, self.processor.rpc_dict()["large_text"])
+            # No per-fighter official direct image URLs have been verified yet.
+            self.assertEqual(
+                self.processor.rpc_dict()["large_image"],
+                "elite-dangerous-logo-2018",
+            )
+
+            await self.processor({"event": "DockFighter", "ID": index})
+            self.assertNotEqual(self.processor.status, Status.FIGHTER)
+
+    async def test_unknown_fighter_id_uses_generic_fighter_label(self):
+        await self.processor({
+            "event": "LaunchFighter",
+            "Loadout": "one",
+            "ID": 999,
+            "PlayerControlled": True,
+        })
+        self.assertEqual(self.processor.status, Status.FIGHTER)
+        self.assertIn("Ship-Launched Fighter", self.processor.rpc_dict()["large_text"])
+        self.assertEqual(
+            self.processor.rpc_dict()["large_image"],
+            "elite-dangerous-logo-2018",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
