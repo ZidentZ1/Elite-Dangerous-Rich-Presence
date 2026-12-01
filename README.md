@@ -21,7 +21,7 @@
 <!-- PROJECT LOGO -->
 <!-- <br />
 <div align="center">
-  <a href="https://github.com/VeeLume/Elite-Dangerous-Rich-Presence">
+  <a href="https://github.com/ZidentZ1/Elite-Dangerous-Rich-Presence">
     <img src="images/logo.png" alt="Logo" width="80" height="80">
   </a>
 -->
@@ -31,12 +31,12 @@
   <p align="center">
     A standalone Discord Rich Presence application which hides in the System Tray.
     <br />
-    <a href="https://github.com/VeeLume/Elite-Dangerous-Rich-Presence/blob/master/README.md"><strong>Explore the docs »</strong></a>
+    <a href="https://github.com/ZidentZ1/Elite-Dangerous-Rich-Presence/blob/master/README.md"><strong>Explore the docs »</strong></a>
     <br />
     <br />
-    <a href="https://github.com/VeeLume/Elite-Dangerous-Rich-Presence/issues">Report Bug</a>
+    <a href="https://github.com/ZidentZ1/Elite-Dangerous-Rich-Presence/issues">Report Bug</a>
     ·
-    <a href="https://github.com/VeeLume/Elite-Dangerous-Rich-Presence/issues">Request Feature</a>
+    <a href="https://github.com/ZidentZ1/Elite-Dangerous-Rich-Presence/issues">Request Feature</a>
   </p>
 </div>
 
@@ -73,8 +73,8 @@
 <!-- ABOUT THE PROJECT -->
 ## About The Project
 <p align="middle">
-  <img src="https://github.com/VeeLume/Elite-Dangerous-Rich-Presence/blob/master/images/presence.jpg?raw=true">
-  <img src="https://github.com/VeeLume/Elite-Dangerous-Rich-Presence/blob/master/images/settings.png?raw=true" height=600px>
+  <img src="https://github.com/ZidentZ1/Elite-Dangerous-Rich-Presence/blob/master/images/presence.jpg?raw=true">
+  <img src="https://github.com/ZidentZ1/Elite-Dangerous-Rich-Presence/blob/master/images/settings.png?raw=true" height=600px>
 </p>
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -89,6 +89,22 @@
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 
+
+
+
+## Fork updates
+
+This fork adds support for the following newer vessels:
+
+- Ships: Type-11 Prospector, Caspian Explorer, Kestrel Mk II, Lynx Highliner and Anaconda Mk II.
+- Vehicles: Rhino SRV and Nomad ship-launched vessel.
+- Fleet Carrier presence: name, callsign, current system and pending jump destination.
+- Local vessel catalogue fallback, with remote refresh from this repository.
+- External vessel artwork URLs for the added ships and vehicles.
+
+See [CHANGELOG.md](CHANGELOG.md) for the full change list and [IMAGE_SOURCES.md](IMAGE_SOURCES.md) for artwork links and setup notes.
+
+The project started as [VeeLume/Elite-Dangerous-Rich-Presence](https://github.com/VeeLume/Elite-Dangerous-Rich-Presence). It remains under the MIT License and retains upstream attribution.
 
 <!-- GETTING STARTED -->
 ## Getting Started
@@ -131,9 +147,9 @@ To build the executable:
 <!-- ROADMAP -->
 ## Roadmap
 
-There are currently no features planned, if you have a feature that is missing please [open an issue](https://github.com/VeeLume/Elite-Dangerous-Rich-Presence/issues)
+There are currently no features planned, if you have a feature that is missing please [open an issue](https://github.com/ZidentZ1/Elite-Dangerous-Rich-Presence/issues)
 
-See the [open issues](https://github.com/VeeLume/Elite-Dangerous-Rich-Presence/issues) for a full list of proposed features (and known issues).
+See the [open issues](https://github.com/ZidentZ1/Elite-Dangerous-Rich-Presence/issues) for a full list of proposed features (and known issues).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -169,7 +185,7 @@ Distributed under the MIT License. See `LICENSE` for more information.
 <!-- CONTACT -->
 ## Contact
 
-Project Link: [https://github.com/VeeLume/Elite-Dangerous-Rich-Presence](https://github.com/VeeLume/Elite-Dangerous-Rich-Presence)
+Project Link: [https://github.com/ZidentZ1/Elite-Dangerous-Rich-Presence](https://github.com/ZidentZ1/Elite-Dangerous-Rich-Presence)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -187,16 +203,16 @@ Project Link: [https://github.com/VeeLume/Elite-Dangerous-Rich-Presence](https:/
 
 <!-- MARKDOWN LINKS & IMAGES -->
 <!-- https://www.markdownguide.org/basic-syntax/#reference-style-links -->
-[contributors-shield]: https://img.shields.io/github/contributors/VeeLume/Elite-Dangerous-Rich-Presence.svg?style=for-the-badge
-[contributors-url]: https://github.com/VeeLume/Elite-Dangerous-Rich-Presence/graphs/contributors
-[forks-shield]: https://img.shields.io/github/forks/VeeLume/Elite-Dangerous-Rich-Presence.svg?style=for-the-badge
-[forks-url]: https://github.com/VeeLume/Elite-Dangerous-Rich-Presence/network/members
-[stars-shield]: https://img.shields.io/github/stars/VeeLume/Elite-Dangerous-Rich-Presence.svg?style=for-the-badge
-[stars-url]: https://github.com/VeeLume/Elite-Dangerous-Rich-Presence/stargazers
-[issues-shield]: https://img.shields.io/github/issues/VeeLume/Elite-Dangerous-Rich-Presence.svg?style=for-the-badge
-[issues-url]: https://github.com/VeeLume/Elite-Dangerous-Rich-Presence/issues
-[license-shield]: https://img.shields.io/github/license/VeeLume/Elite-Dangerous-Rich-Presence.svg?style=for-the-badge
-[license-url]: https://github.com/VeeLume/Elite-Dangerous-Rich-Presence/blob/master/LICENSE
+[contributors-shield]: https://img.shields.io/github/contributors/ZidentZ1/Elite-Dangerous-Rich-Presence.svg?style=for-the-badge
+[contributors-url]: https://github.com/ZidentZ1/Elite-Dangerous-Rich-Presence/graphs/contributors
+[forks-shield]: https://img.shields.io/github/forks/ZidentZ1/Elite-Dangerous-Rich-Presence.svg?style=for-the-badge
+[forks-url]: https://github.com/ZidentZ1/Elite-Dangerous-Rich-Presence/network/members
+[stars-shield]: https://img.shields.io/github/stars/ZidentZ1/Elite-Dangerous-Rich-Presence.svg?style=for-the-badge
+[stars-url]: https://github.com/ZidentZ1/Elite-Dangerous-Rich-Presence/stargazers
+[issues-shield]: https://img.shields.io/github/issues/ZidentZ1/Elite-Dangerous-Rich-Presence.svg?style=for-the-badge
+[issues-url]: https://github.com/ZidentZ1/Elite-Dangerous-Rich-Presence/issues
+[license-shield]: https://img.shields.io/github/license/ZidentZ1/Elite-Dangerous-Rich-Presence.svg?style=for-the-badge
+[license-url]: https://github.com/ZidentZ1/Elite-Dangerous-Rich-Presence/blob/master/LICENSE
 [product-screenshot]: images/screenshot.png
 [pypresence]: https://img.shields.io/badge/pypresence-00bb88.svg?style=for-the-badge&logo=discord&logoWidth=20
 [pypresence-url]: https://github.com/qwertyquerty/pypresence
