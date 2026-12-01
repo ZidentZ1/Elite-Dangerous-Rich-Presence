@@ -41,8 +41,9 @@ _VESSEL_DATA = _load_vessel_data()
 SHIPS: dict[str, str] = _VESSEL_DATA.get("SHIPS", {})
 SUITS: dict[str, str] = _VESSEL_DATA.get("SUITS", {})
 SRVS: dict[str, str] = _VESSEL_DATA.get("SRVS", {})
+SLVS: dict[str, str] = _VESSEL_DATA.get("SLVS", {})
 SHIP_IMAGES: dict[str, str] = _VESSEL_DATA.get("SHIP_IMAGES", {})
-VESSELS = SHIPS | SUITS | SRVS
+VESSELS = SHIPS | SUITS | SRVS | SLVS
 
 DEFAULT_IMAGE = "elite-dangerous-logo-2018"
 
@@ -55,6 +56,7 @@ class Status(Enum):
     SUPERCRUISE = auto()
     LANDED = auto()
     SRV = auto()
+    SLV = auto()
     ON_FOOT_STATION = auto()
     ON_FOOT_PLANET = auto()
 
@@ -78,8 +80,6 @@ def _srv_key(raw_value: Any, localised_value: Any = None) -> str | None:
 
     if raw in SRVS:
         return raw
-    if "nomad" in localised or raw == "lander01":
-        return "lander01"
     if "rhino" in localised or (raw and "rhino" in raw):
         return "rhino"
 
@@ -89,6 +89,18 @@ def _srv_key(raw_value: Any, localised_value: Any = None) -> str | None:
                 return vehicle_key
 
     return raw
+
+
+def _slv_key(raw_value: Any, localised_value: Any = None) -> str | None:
+    """Resolve ship-launched utility vessels such as the Nomad."""
+    raw = _key(raw_value)
+    localised = str(localised_value or "").strip().lower()
+
+    if raw in SLVS:
+        return raw
+    if raw == "lander01" or "nomad" in localised:
+        return "lander01"
+    return None
 
 
 class EventProcessor:
@@ -105,6 +117,7 @@ class EventProcessor:
         self.ship: str | None = None
         self.srv: str | None = None
         self.srv_display: str | None = None
+        self.slv: str | None = None
         self.multicrew_mode: str | None = None
         self.multicrew_size = 0
         self.secs_elapsed = 0
@@ -153,14 +166,25 @@ class EventProcessor:
             self.game_mode = event.get("GameMode", self.game_mode)
             ship_key = _key(event.get("Ship"))
             ship_localised = event.get("Ship_Localised")
+            slv_key = _slv_key(ship_key, ship_localised)
 
-            if ship_key in SRVS or (ship_localised and str(ship_localised).lower() == "nomad"):
+            if slv_key:
+                self.slv = slv_key
+                self.srv = None
+                self.srv_display = None
+                self.status = Status.SLV
+            elif ship_key in SRVS:
                 self.srv = _srv_key(ship_key, ship_localised)
-                self.srv_display = str(ship_localised or SRVS.get(self.srv, "Nomad"))
+                self.srv_display = str(
+                    ship_localised or SRVS.get(self.srv, _readable(self.srv) or "SRV")
+                )
+                self.slv = None
                 self.status = Status.SRV
             else:
                 self.ship = ship_key
                 self.srv = None
+                self.slv = None
+                self.srv_display = None
                 if event.get("StartLanded"):
                     self.status = Status.LANDED
             return
@@ -210,9 +234,18 @@ class EventProcessor:
                 if station:
                     self.body = f"@ {station}"
             elif event.get("InSRV"):
-                self.status = Status.SRV
-                self.srv = _srv_key(event.get("SRVType"), event.get("SRVType_Localised")) or self.srv
-                self.srv_display = event.get("SRVType_Localised") or self.srv_display
+                slv_key = _slv_key(event.get("SRVType"), event.get("SRVType_Localised"))
+                if slv_key or self.slv:
+                    self.slv = slv_key or self.slv
+                    self.srv = None
+                    self.status = Status.SLV
+                else:
+                    self.status = Status.SRV
+                    self.srv = (
+                        _srv_key(event.get("SRVType"), event.get("SRVType_Localised"))
+                        or self.srv
+                    )
+                    self.srv_display = event.get("SRVType_Localised") or self.srv_display
             elif event.get("OnFoot"):
                 if event.get("BodyType") == "Planet":
                     self.status = Status.ON_FOOT_PLANET
@@ -246,7 +279,7 @@ class EventProcessor:
                     self.ship = "adder_taxi"
             elif event.get("OnPlanet"):
                 if event.get("SRV"):
-                    self.status = Status.SRV
+                    self.status = Status.SLV if self.slv else Status.SRV
                 else:
                     self.status = Status.LANDED
                     if taxi:
@@ -339,22 +372,33 @@ class EventProcessor:
             return
 
         if event_name == "LaunchSRV":
-            self.status = Status.SRV
-            self.srv = _srv_key(event.get("SRVType"), event.get("SRVType_Localised"))
-            self.srv_display = event.get("SRVType_Localised")
+            slv_key = _slv_key(event.get("SRVType"), event.get("SRVType_Localised"))
+            if slv_key:
+                self.status = Status.SLV
+                self.slv = slv_key
+                self.srv = None
+                self.srv_display = None
+            else:
+                self.status = Status.SRV
+                self.srv = _srv_key(event.get("SRVType"), event.get("SRVType_Localised"))
+                self.srv_display = event.get("SRVType_Localised")
+                self.slv = None
             return
 
         if event_name == "LaunchFighter" and event.get("PlayerControlled", False):
-            # Frontier reports Nomad variants through LaunchFighter with these loadouts.
-            if str(event.get("Loadout", "")).lower() in {"base", "galactic", "stellar"}:
-                self.status = Status.SRV
-                self.srv = "lander01"
-                self.srv_display = "Nomad"
+            # Frontier logs Nomad launches as LaunchFighter. Its three journal
+            # loadouts are base, galactic and stellar. See EDCD/EDDI issue #2849.
+            if str(event.get("Loadout", "")).strip().lower() in {"base", "galactic", "stellar"}:
+                self.status = Status.SLV
+                self.slv = "lander01"
+                self.srv = None
+                self.srv_display = None
             return
 
         if event_name in {"DockSRV", "SRVDestroyed"}:
             self.status = Status.LANDED
             self.srv = None
+            self.slv = None
             self.srv_display = None
             return
 
@@ -399,7 +443,13 @@ class EventProcessor:
         if conf.power and self.power:
             large_text.append(self.power)
 
-        active_vessel = self.srv if self.status is Status.SRV and self.srv else self.ship
+        if self.status is Status.SLV and self.slv:
+            active_vessel = self.slv
+        elif self.status is Status.SRV and self.srv:
+            active_vessel = self.srv
+        else:
+            active_vessel = self.ship
+
         active_name = (
             self.srv_display
             if self.status is Status.SRV and self.srv_display
@@ -438,8 +488,12 @@ class EventProcessor:
                 case Status.LANDED:
                     details += " - Landed"
                 case Status.SRV:
-                    srv_name = self.srv_display or SRVS.get(self.srv or "", _readable(self.srv) or "Vehicle")
+                    srv_name = self.srv_display or SRVS.get(
+                        self.srv or "", _readable(self.srv) or "Vehicle"
+                    )
                     details += f" - {srv_name}"
+                case Status.SLV:
+                    details += f" - {SLVS.get(self.slv or '', 'Ship-launched vessel')}"
                 case Status.ON_FOOT_STATION:
                     details += " - On Station"
                 case Status.ON_FOOT_PLANET:
