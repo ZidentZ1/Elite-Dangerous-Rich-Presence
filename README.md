@@ -112,7 +112,13 @@ This fork adds support for the following newer vessels:
 
 See [CHANGELOG.md](CHANGELOG.md) for the full change list and [IMAGE_SOURCES.md](IMAGE_SOURCES.md) for artwork links and setup notes.
 
-The project started as [VeeLume/Elite-Dangerous-Rich-Presence](https://github.com/VeeLume/Elite-Dangerous-Rich-Presence). It remains under the MIT License and retains upstream attribution.
+The project started as [VeeLume/Elite-Dangerous-Rich-Presence](https://github.com/VeeLume/Elite-Dangerous-Rich-Presence), created by **VeeLume**. The original MIT License and copyright notice are retained. This fork is independently maintained by **ZidentZ1**.
+
+## Credits and AI disclosure
+
+This is a community fork, not an official Frontier Developments or Discord product. AI assistance from OpenAI ChatGPT was used during development for journal research, code changes, tests, documentation and release workflow preparation. The project maintainer directed the work and is responsible for the released fork. See [AI_DISCLOSURE.md](AI_DISCLOSURE.md) for details.
+
+Version 5.12 passed automated Windows validation and packaging checks. Live in-game and Discord testing is still required.
 
 <!-- GETTING STARTED -->
 ## Getting Started
