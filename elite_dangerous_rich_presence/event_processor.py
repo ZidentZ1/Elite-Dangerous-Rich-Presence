@@ -428,7 +428,7 @@ class EventProcessor:
             self.srv_display = None
             return
 
-        if event_name == "DropShipDeployed":
+        if event_name in {"DropShipDeploy", "DropShipDeployed"}:
             if event.get("OnStation"):
                 self.status = Status.ON_FOOT_STATION
             elif event.get("OnPlanet"):
