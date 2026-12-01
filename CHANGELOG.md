@@ -2,6 +2,10 @@
 
 ## 5.12
 
+- Map every ship journal ID to official Frontier ship artwork, plus Nomad, Scorpion and Rhino vehicle artwork.
+- Use the standard Elite Dangerous presence icon when a direct vessel image is not mapped. The Scarab awaits a verified direct official image URL.
+- Fix the Windows build workflow ZIP filename so the 5.12 artifact uploads correctly.
+
 - Include `vessels.json` inside the Windows application package.
 - Load the current vessel catalogue from the active development branch.
 - Replace the Lynx Highliner trailer thumbnail with clean official artwork.
