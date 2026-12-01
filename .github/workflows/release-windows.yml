@@ -1,7 +1,7 @@
 name: Publish Windows Release
 
 on:
-push:
+  push:
     branches:
       - master
     paths:
@@ -68,7 +68,7 @@ jobs:
         id: package
         shell: pwsh
         env:
-          RELEASE_TAG: ${{ inputs.release_tag }}
+          RELEASE_TAG: ${{ inputs.release_tag || 'v5.12.0' }}
         run: |
           $version = $env:RELEASE_TAG.Substring(1)
           $asset = "Elite-Dangerous-Rich-Presence-$version-Windows-x64.zip"
