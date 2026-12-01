@@ -27,9 +27,23 @@ def _load_vessel_data() -> dict[str, Any]:
         remote_data = response.json()
         for key, value in remote_data.items():
             if isinstance(value, dict):
+                # Keep local classification for newly separated vehicle types.
+                # An older remote catalogue may still list the Nomad under SRVS.
+                if key == "SRVS" and data.get("SLVS"):
+                    value = {
+                        vessel_id: display_name
+                        for vessel_id, display_name in value.items()
+                        if vessel_id not in data["SLVS"]
+                    }
                 data[key] = {**data.get(key, {}), **value}
             else:
                 data[key] = value
+
+        # SLV classification wins if this installation refreshes against an older
+        # catalogue that still places the same identifier in SRVS.
+        for vessel_id in data.get("SLVS", {}):
+            data.get("SRVS", {}).pop(vessel_id, None)
+
         logger.debug("Loaded vessel catalogue from the project repository")
     except (httpx.HTTPError, ValueError) as exc:
         logger.warning("Using bundled vessel data. Remote refresh failed: {error}", error=exc)
