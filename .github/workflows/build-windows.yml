@@ -59,6 +59,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Elite-Dangerous-Rich-Presence-5.12-Windows-x64
-          path: Elite-Dangerous-Rich-Presence-5.11-Windows-x64.zip
+          path: Elite-Dangerous-Rich-Presence-5.12-Windows-x64.zip
           if-no-files-found: error
           retention-days: 30
