@@ -96,5 +96,18 @@ class EventProcessorTests(unittest.IsolatedAsyncioTestCase):
         )
 
 
+    async def test_unmapped_vehicle_uses_default_presence_icon(self):
+        await self.processor({
+            "event": "LoadGame",
+            "Commander": "TestCommander",
+            "Ship": "UnknownFutureVessel",
+            "GameMode": "Solo",
+        })
+        self.assertEqual(
+            self.processor.rpc_dict()["large_image"],
+            "elite-dangerous-logo-2018",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
