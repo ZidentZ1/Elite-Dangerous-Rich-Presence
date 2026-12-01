@@ -225,6 +225,11 @@ class EventProcessor:
                 self.taxi = True
                 self.ship = "adder_taxi"
 
+            if event.get("StationType") in {"FleetCarrier", "SquadronCarrier"}:
+                self.carrier_system = self.starsystem
+                if station_name := event.get("StationName"):
+                    self.carrier_callsign = str(station_name).removeprefix("FC ").strip()
+
             if event.get("Multicrew"):
                 self.multicrew_mode = "Multicrew"
 
@@ -262,6 +267,10 @@ class EventProcessor:
             station = event.get("StationName")
             if station:
                 self.body = f"@ {station}"
+            if event.get("StationType") in {"FleetCarrier", "SquadronCarrier"}:
+                self.carrier_system = self.starsystem
+                if station:
+                    self.carrier_callsign = str(station).removeprefix("FC ").strip()
             return
 
         if event_name == "Undocked":
@@ -314,9 +323,12 @@ class EventProcessor:
             if event.get("Docked"):
                 if carrier_system:
                     self.starsystem = carrier_system
+                    self.carrier_system = carrier_system
                 self.status = Status.DOCKED
                 if station := event.get("StationName"):
                     self.body = f"@ {station}"
+                    if event.get("StationType") in {"FleetCarrier", "SquadronCarrier"}:
+                        self.carrier_callsign = str(station).removeprefix("FC ").strip()
             return
 
         if event_name == "CarrierJumpRequest":
