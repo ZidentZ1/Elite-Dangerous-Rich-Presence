@@ -1,0 +1,165 @@
+"""Exercise journal events added by the fork.
+
+These tests run on Windows because the application targets Windows and its settings
+module reads the current user's USERPROFILE to locate the journal directory.
+"""
+import unittest
+
+from elite_dangerous_rich_presence.event_processor import EventProcessor, SHIP_IMAGES, Status
+
+
+class EventProcessorTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.processor = EventProcessor()
+
+    async def test_nomad_load_game_is_ship_launched_vessel(self):
+        await self.processor({
+            "event": "LoadGame",
+            "Commander": "TestCommander",
+            "Ship": "Lander01",
+            "Ship_Localised": "Nomad",
+            "GameMode": "Solo",
+        })
+        self.assertEqual(self.processor.status, Status.SLV)
+        self.assertEqual(self.processor.slv, "lander01")
+        self.assertIsNone(self.processor.srv)
+        self.assertEqual(self.processor.rpc_dict()["large_image"], SHIP_IMAGES["lander01"])
+
+    async def test_nomad_launch_fighter_event_is_not_a_fighter_or_srv(self):
+        await self.processor({
+            "event": "LaunchFighter",
+            "PlayerControlled": True,
+            "Loadout": "galactic",
+            "ID": 173,
+        })
+        self.assertEqual(self.processor.status, Status.SLV)
+        self.assertEqual(self.processor.slv, "lander01")
+        self.assertIsNone(self.processor.srv)
+
+    async def test_rhino_is_handled_as_srv(self):
+        await self.processor({
+            "event": "LaunchSRV",
+            "PlayerControlled": True,
+            "SRVType": "MEV_Rhino",
+            "SRVType_Localised": "SRV Rhino",
+        })
+        self.assertEqual(self.processor.status, Status.SRV)
+        self.assertEqual(self.processor.srv, "mev_rhino")
+        self.assertEqual(self.processor.srv_display, "Rhino")
+        self.assertIsNone(self.processor.slv)
+
+    async def test_fleet_carrier_presence(self):
+        await self.processor({
+            "event": "Location",
+            "StarSystem": "Synuefe NL-N c23-4",
+            "Docked": True,
+            "StationName": "FC P07-V3L",
+            "StationType": "FleetCarrier",
+        })
+        await self.processor({
+            "event": "CarrierStats",
+            "Name": "Andersen",
+            "Callsign": "P07-V3L",
+        })
+        await self.processor({
+            "event": "CarrierJumpRequest",
+            "SystemName": "Colonia",
+        })
+
+        self.assertEqual(self.processor.carrier_name, "Andersen")
+        self.assertEqual(self.processor.carrier_callsign, "P07-V3L")
+        self.assertEqual(self.processor.carrier_system, "Synuefe NL-N c23-4")
+        self.assertEqual(self.processor.carrier_destination, "Colonia")
+        self.assertIn("Andersen", self.processor.rpc_dict()["large_text"])
+        self.assertIn("Colonia", self.processor.rpc_dict()["large_text"])
+
+    async def test_conflict_zone_drop_ship_deploy_keeps_on_foot_status(self):
+        await self.processor({
+            "event": "DropShipDeploy",
+            "OnPlanet": True,
+            "OnStation": False,
+        })
+        self.assertEqual(self.processor.status, Status.ON_FOOT_PLANET)
+
+    async def test_new_ship_journal_identifier_sets_ship_image(self):
+        await self.processor({
+            "event": "LoadGame",
+            "Commander": "TestCommander",
+            "Ship": "AnacondaMkII",
+            "GameMode": "Solo",
+        })
+        self.assertEqual(self.processor.ship, "anacondamkii")
+        await self.processor({"event": "Loadout", "Ship": "AnacondaMkII"})
+        self.assertEqual(
+            self.processor.rpc_dict()["large_image"],
+            SHIP_IMAGES["anacondamkii"],
+        )
+
+
+    async def test_unmapped_vehicle_uses_default_presence_icon(self):
+        await self.processor({
+            "event": "LoadGame",
+            "Commander": "TestCommander",
+            "Ship": "UnknownFutureVessel",
+            "GameMode": "Solo",
+        })
+        self.assertEqual(
+            self.processor.rpc_dict()["large_image"],
+            "elite-dangerous-logo-2018",
+        )
+
+
+    async def test_all_six_fighters_are_resolved_from_restock_and_launch_events(self):
+        fighter_cases = [
+            ("federation_fighter", "F63 Condor"),
+            ("empire_fighter", "GU-97"),
+            ("independent_fighter", "Taipan"),
+            ("gdn_hybrid_fighter_v1", "XG7 Trident"),
+            ("gdn_hybrid_fighter_v2", "XG8 Javelin"),
+            ("gdn_hybrid_fighter_v3", "XG9 Lance"),
+        ]
+
+        for index, (fighter_type, display_name) in enumerate(fighter_cases, start=100):
+            await self.processor({
+                "event": "RestockVehicle",
+                "Type": fighter_type,
+                "Loadout": "zero",
+                "ID": index,
+                "Count": 1,
+            })
+            await self.processor({
+                "event": "LaunchFighter",
+                "Loadout": "zero",
+                "ID": index,
+                "PlayerControlled": True,
+            })
+
+            self.assertEqual(self.processor.status, Status.FIGHTER)
+            self.assertEqual(self.processor.fighter, fighter_type)
+            self.assertIn(display_name, self.processor.rpc_dict()["large_text"])
+            # No per-fighter official direct image URLs have been verified yet.
+            self.assertEqual(
+                self.processor.rpc_dict()["large_image"],
+                "elite-dangerous-logo-2018",
+            )
+
+            await self.processor({"event": "DockFighter", "ID": index})
+            self.assertNotEqual(self.processor.status, Status.FIGHTER)
+
+    async def test_unknown_fighter_id_uses_generic_fighter_label(self):
+        await self.processor({
+            "event": "LaunchFighter",
+            "Loadout": "one",
+            "ID": 999,
+            "PlayerControlled": True,
+        })
+        self.assertEqual(self.processor.status, Status.FIGHTER)
+        self.assertIn("Ship-Launched Fighter", self.processor.rpc_dict()["large_text"])
+        self.assertEqual(
+            self.processor.rpc_dict()["large_image"],
+            "elite-dangerous-logo-2018",
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

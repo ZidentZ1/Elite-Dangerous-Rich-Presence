@@ -1,0 +1,28 @@
+# Changelog
+
+## 5.12
+
+- Add the three standard ship-launched fighters and three Guardian fighters to the vessel catalogue.
+- Identify the active player-controlled fighter by matching RestockVehicle and LaunchFighter journal IDs.
+- Use a generic fighter label and the standard icon when the fighter type or its official artwork is unavailable.
+
+- Map every ship journal ID to official Frontier ship artwork, plus Nomad, Scorpion and Rhino vehicle artwork.
+- Use the standard Elite Dangerous presence icon when a direct vessel image is not mapped. The Scarab awaits a verified direct official image URL.
+- Fix the Windows build workflow ZIP filename so the 5.12 artifact uploads correctly.
+
+- Include `vessels.json` inside the Windows application package.
+- Load the current vessel catalogue from the active development branch.
+- Replace the Lynx Highliner trailer thumbnail with clean official artwork.
+- Add an automated build check for the packaged vessel catalogue.
+
+## 5.11
+
+- Added Type-11 Prospector, Caspian Explorer, Kestrel Mk II, Lynx Highliner and Anaconda Mk II.
+- Added Nomad as a ship-launched vessel (SLV), separate from SRVs, and added Rhino SRV support and image mappings.
+- Added externally hosted vessel artwork for the new ships and vehicles.
+- Added Fleet Carrier name, callsign, location and pending jump destination to Rich Presence.
+- Added a Carrier Info setting.
+- Added CarrierBuy, CarrierStats, CarrierLocation, CarrierJumpRequest, CarrierJumpCancelled and carrier rename journal events.
+- Improved journal field handling and unknown SRV fallbacks.
+- Made the bundled vessel database available when the remote catalogue cannot be reached.
+- Moved release and vessel-data URLs to the fork.

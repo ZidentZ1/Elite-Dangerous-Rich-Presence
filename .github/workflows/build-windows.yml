@@ -1,0 +1,64 @@
+name: Build Windows App
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "feature/2026-ships-and-presence"
+  pull_request:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install project dependencies
+        run: uv sync
+
+      - name: Build Windows application
+        shell: cmd
+        run: build.bat
+
+      - name: Verify packaged executable
+        shell: pwsh
+        run: |
+          $exe = "dist/Elite Dangerous Rich Presence/Elite Dangerous Rich Presence.exe"
+          $catalogue = "dist/Elite Dangerous Rich Presence/_internal/elite_dangerous_rich_presence/vessels.json"
+          if (-not (Test-Path $exe)) {
+            Write-Host "Build output:"
+            Get-ChildItem -Path dist -Recurse -ErrorAction SilentlyContinue
+            throw "Expected Windows executable was not created."
+          }
+          if (-not (Test-Path $catalogue)) {
+            Write-Host "Build output:"
+            Get-ChildItem -Path dist -Recurse -ErrorAction SilentlyContinue
+            throw "Bundled vessels.json was not found in the packaged application."
+          }
+
+      - name: Package application folder
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "dist/Elite Dangerous Rich Presence/*" -DestinationPath "Elite-Dangerous-Rich-Presence-5.12-Windows-x64.zip" -Force
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Elite-Dangerous-Rich-Presence-5.12-Windows-x64
+          path: Elite-Dangerous-Rich-Presence-5.12-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30

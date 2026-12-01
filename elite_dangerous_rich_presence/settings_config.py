@@ -28,13 +28,6 @@ def write_settings_json(settings: BaseSettings) -> None:
     )
 
 
-# def read_settings_json(settings: BaseSettings) -> dict[str, Any]:
-#     encoding = settings.__config__.env_file_encoding
-#     if SETTINGS_FILE.is_file():
-#         return json.loads(Path("settings.json").read_text(encoding))
-#     return dict()
-
-
 class GeneralSettings(BaseModel):
     auto_tray: bool = False
     auto_close: bool = False
@@ -53,12 +46,7 @@ class GeneralSettings(BaseModel):
             raise ValueError("Journal Path: Path is not a directory")
         return path
 
-    model_config = ConfigDict(
-        validate_assignment=True,
-    )
-
-    # class Config:
-    #     validate_assignment = True
+    model_config = ConfigDict(validate_assignment=True)
 
 
 class RichPrensenceSettings(BaseModel):
@@ -71,6 +59,7 @@ class RichPrensenceSettings(BaseModel):
     time_elapsed: bool = True
     ship_icon: bool = True
     ship_text: bool = True
+    carrier_info: bool = True
 
 
 class EliteDangerousSettings(BaseModel):
@@ -96,12 +85,7 @@ class EliteDangerousSettings(BaseModel):
             return v.value
         return v
 
-    model_config = ConfigDict(
-        validate_assignment=True,
-    )
-
-    # class Config:
-    #     validate_assignment = True
+    model_config = ConfigDict(validate_assignment=True)
 
 
 class Settings(BaseSettings):
@@ -117,7 +101,7 @@ class Settings(BaseSettings):
     @classmethod
     def settings_customise_sources(
         cls,
-        settings_cls: BaseSettings,
+        settings_cls: type[BaseSettings],
         init_settings: PydanticBaseSettingsSource,
         env_settings: PydanticBaseSettingsSource,
         dotenv_settings: PydanticBaseSettingsSource,
@@ -130,18 +114,6 @@ class Settings(BaseSettings):
             dotenv_settings,
             file_secret_settings,
         )
-
-    # class Config:
-    #     env_file_encoding = "utf-8"
-
-    #     @classmethod
-    #     def customise_sources(cls, init_settings, env_settings, file_secret_settings):
-    #         return (
-    #             init_settings,
-    #             env_settings,
-    #             file_secret_settings,
-    #             read_settings_json,
-    #         )
 
 
 settings = Settings()

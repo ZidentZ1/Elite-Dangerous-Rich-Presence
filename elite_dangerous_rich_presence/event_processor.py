@@ -1,4 +1,6 @@
+import json
 from enum import Enum, auto
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -8,20 +10,57 @@ from elite_dangerous_rich_presence import VESSELS_URL
 from elite_dangerous_rich_presence.settings_config import settings
 from elite_dangerous_rich_presence.util import iso_to_unix
 
-try:
-    response = httpx.get(VESSELS_URL)
-    response.raise_for_status()
-    data = response.json()
-    SHIPS = data["SHIPS"]
-    SUITS = data["SUITS"]
-    SRVS = data["SRVS"]
-except httpx.HTTPError as e:
-    logger.error(f"Failed to load vessels data: {e}")
-    SHIPS = {}
-    SUITS = {}
-    SRVS = {}
 
-VESSELS = SHIPS | SUITS | SRVS
+def _load_vessel_data() -> dict[str, Any]:
+    """Load the bundled catalogue first, then refresh it from this fork."""
+    local_file = Path(__file__).with_name("vessels.json")
+    data: dict[str, Any] = {}
+
+    try:
+        data = json.loads(local_file.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        logger.warning("Could not load bundled vessel data: {error}", error=exc)
+
+    try:
+        response = httpx.get(VESSELS_URL, timeout=3.0, follow_redirects=True)
+        response.raise_for_status()
+        remote_data = response.json()
+        for key, value in remote_data.items():
+            if isinstance(value, dict):
+                # Keep local classification for newly separated vehicle types.
+                # An older remote catalogue may still list the Nomad under SRVS.
+                if key == "SRVS" and data.get("SLVS"):
+                    value = {
+                        vessel_id: display_name
+                        for vessel_id, display_name in value.items()
+                        if vessel_id not in data["SLVS"]
+                    }
+                data[key] = {**data.get(key, {}), **value}
+            else:
+                data[key] = value
+
+        # SLV classification wins if this installation refreshes against an older
+        # catalogue that still places the same identifier in SRVS.
+        for vessel_id in data.get("SLVS", {}):
+            data.get("SRVS", {}).pop(vessel_id, None)
+
+        logger.debug("Loaded vessel catalogue from the project repository")
+    except (httpx.HTTPError, ValueError) as exc:
+        logger.warning("Using bundled vessel data. Remote refresh failed: {error}", error=exc)
+
+    return data
+
+
+_VESSEL_DATA = _load_vessel_data()
+SHIPS: dict[str, str] = _VESSEL_DATA.get("SHIPS", {})
+SUITS: dict[str, str] = _VESSEL_DATA.get("SUITS", {})
+SRVS: dict[str, str] = _VESSEL_DATA.get("SRVS", {})
+SLVS: dict[str, str] = _VESSEL_DATA.get("SLVS", {})
+FIGHTERS: dict[str, str] = _VESSEL_DATA.get("FIGHTERS", {})
+SHIP_IMAGES: dict[str, str] = _VESSEL_DATA.get("SHIP_IMAGES", {})
+VESSELS = SHIPS | SUITS | SRVS | SLVS | FIGHTERS
+
+DEFAULT_IMAGE = "elite-dangerous-logo-2018"
 
 
 class Status(Enum):
@@ -32,343 +71,509 @@ class Status(Enum):
     SUPERCRUISE = auto()
     LANDED = auto()
     SRV = auto()
+    SLV = auto()
+    FIGHTER = auto()
     ON_FOOT_STATION = auto()
     ON_FOOT_PLANET = auto()
 
 
+def _key(value: Any) -> str | None:
+    if value is None:
+        return None
+    return str(value).strip().lower().replace(" ", "_")
+
+
+def _readable(value: str | None) -> str | None:
+    if not value:
+        return None
+    return value.replace("_", " ").replace("-", " ").title()
+
+
+def _srv_key(raw_value: Any, localised_value: Any = None) -> str | None:
+    """Normalise vehicle IDs while retaining a journal-provided display name."""
+    raw = _key(raw_value)
+    localised = str(localised_value or "").strip().lower()
+
+    if raw in SRVS:
+        return raw
+    rhino_key = next(
+        (vehicle_key for vehicle_key, name in SRVS.items() if name.lower() == "rhino"),
+        "mev_rhino",
+    )
+    if "rhino" in localised or (raw and "rhino" in raw):
+        return rhino_key
+
+    if localised:
+        for vehicle_key, display_name in SRVS.items():
+            if localised == display_name.lower():
+                return vehicle_key
+
+    return raw
+
+
+def _slv_key(raw_value: Any, localised_value: Any = None) -> str | None:
+    """Resolve ship-launched utility vessels such as the Nomad."""
+    raw = _key(raw_value)
+    localised = str(localised_value or "").strip().lower()
+
+    if raw in SLVS:
+        return raw
+    if raw == "lander01" or "nomad" in localised:
+        return "lander01"
+    return None
+
+
+def _srv_display_name(localised_value: Any, fallback: str | None = None) -> str:
+    """Remove the redundant SRV prefix from localized vehicle labels."""
+    name = str(localised_value or fallback or "SRV").strip()
+    if name.lower().startswith("srv "):
+        name = name[4:].strip()
+    return name
+
+
 class EventProcessor:
-    starsystem: str = "Launcher"
-    body: str | None = None
-    status: Status = Status.LAUNCHER
-    taxi: bool = False
-    game_mode: str | None = None
-    cmdr: str | None = None
-    power: str | None = None
-    ship: str | None = None
-    srv: str | None = None
-    multicrew_mode: str | None = None
-    secs_elapsed: int = 0
-    legacy = False
+    def __init__(self) -> None:
+        self.reset_state()
 
-    def reset_state(self):
+    def reset_state(self) -> None:
         self.starsystem = "Launcher"
-        self.body = None
+        self.body: str | None = None
         self.status = Status.LAUNCHER
-        self.taxi = False
-        self.game_mode = None
-        self.cmdr = None
-        self.power = None
-        self.ship = None
-        self.srv = None
-        self.multicrew_mode = None
+        self.game_mode: str | None = None
+        self.cmdr: str | None = None
+        self.power: str | None = None
+        self.ship: str | None = None
+        self.srv: str | None = None
+        self.srv_display: str | None = None
+        self.slv: str | None = None
+        self.fighter: str | None = None
+        self.fighter_id: int | None = None
+        self.fighter_types_by_id: dict[int, str] = {}
+        self.multicrew_mode: str | None = None
+        self.multicrew_size = 0
+        self.secs_elapsed = 0
         self.legacy = False
+        self.taxi = False
+        self.carrier_name: str | None = None
+        self.carrier_callsign: str | None = None
+        self.carrier_system: str | None = None
+        self.carrier_destination: str | None = None
 
-    async def __call__(self, event: dict[str, Any]):
-        match event:
-            # Startup & shutdown events
+    async def __call__(self, event: dict[str, Any]) -> None:
+        event_name = event.get("event")
 
-            # First entry in journal
-            case {
-                "event": "Fileheader",
-                "timestamp": timestamp,
-                "gameversion": game_version,
-                "build": build,
-            }:
-                logger.info(
-                    "Elite Dangerous - Version: {version}, Build: {build} - {timestamp} ",
-                    version=game_version,
-                    build=build,
-                    timestamp=timestamp,
-                )
-                if game_version.startswith("3.8"):
-                    self.legacy = True
-                    logger.debug("Legacy Mode")
-
-                self.reset_state()
-                self.status = Status.MAIN_MENU
-                self.starsystem = "Mainmenu"
+        if event_name == "Fileheader":
+            timestamp = event.get("timestamp")
+            game_version = str(event.get("gameversion", ""))
+            logger.info(
+                "Elite Dangerous - Version: {version}, Build: {build} - {timestamp}",
+                version=game_version,
+                build=event.get("build", ""),
+                timestamp=timestamp,
+            )
+            self.reset_state()
+            self.legacy = game_version.startswith("3.8")
+            self.status = Status.MAIN_MENU
+            self.starsystem = "Mainmenu"
+            if timestamp:
                 self.secs_elapsed = iso_to_unix(timestamp)
+            return
 
-            case {"event": "Music", "MusicTrack": "MainMenu"}:
-                self.reset_state()
-                self.status = Status.MAIN_MENU
-                self.starsystem = "Mainmenu"
+        if event_name == "Music" and event.get("MusicTrack") == "MainMenu":
+            self.reset_state()
+            self.status = Status.MAIN_MENU
+            self.starsystem = "Mainmenu"
+            return
 
-            case (
-                {"event": "Shutdown", "timestamp": timestamp}
-                | {"event": "Launcher", "timestamp": timestamp}
-            ):
-                self.reset_state()
+        if event_name in {"Shutdown", "Launcher"}:
+            timestamp = event.get("timestamp")
+            self.reset_state()
+            if timestamp:
                 self.secs_elapsed = iso_to_unix(timestamp)
+            return
 
-            case {
-                "event": "LoadGame",
-                "Commander": cmdr,
-                "Ship": ship,
-                "GameMode": gamemode,
-            }:
-                if ship.lower() in SRVS:
-                    self.srv = ship.lower()
-                else:
-                    self.ship = ship
-                self.cmdr = cmdr
-                self.game_mode = gamemode
+        if event_name == "LoadGame":
+            self.cmdr = event.get("Commander", self.cmdr)
+            self.game_mode = event.get("GameMode", self.game_mode)
+            ship_key = _key(event.get("Ship"))
+            ship_localised = event.get("Ship_Localised")
+            slv_key = _slv_key(ship_key, ship_localised)
 
-            case {
-                "event": "Powerplay",
-                "Power": power,
-            }:
-                self.power = power
-
-            case {
-                "event": "Location",
-                "StarSystem": starsystem,
-                "Docked": docked,
-                **data,
-            }:
-                self.starsystem = starsystem
-
-                if body := data.get("Body"):
-                    self.body = body.replace(starsystem, "")
-
-                    if data.get("BodyType") == "Station":
-                        self.body = f"@ {self.body}"
-
-                if "Taxi" in data and data["Taxi"] is True:
-                    self.taxi = True
-                    self.ship = "adder_taxi"
-
-                if "Multicrew" in data and data["Multicrew"] is True:
-                    self.multicrew_mode = "Multicrew"
-
-                if docked:
-                    self.status = Status.DOCKED
-                    self.body = f"@ {data['StationName']}"
-                elif "InSRV" in data:
-                    self.status = Status.SRV
-                elif "OnFoot" in data:
-                    if data["BodyType"] == "Planet":
-                        self.status = Status.ON_FOOT_PLANET
-                    else:
-                        self.status = Status.ON_FOOT_STATION
-                        self.body = f"@ {data['Body']}"
-                else:
-                    self.status = Status.NORMAL_SPACE
-            # Ingame Events
-
-            # Any time entering the ship
-            case {
-                "event": "Loadout",
-                "Ship": ship,
-            }:
-                self.ship = ship
-
-            # Docked
-            case {
-                "event": "Docked",
-                "StationName": station,
-            }:
-                self.status = Status.DOCKED
-                self.body = f"@ {station}"
-
-            case {
-                "event": "Embark",
-                "OnStation": True,
-                "StationName": station,
-                "Taxi": taxi,
-            }:
-                self.status = Status.DOCKED
-                self.taxi = taxi
-                self.body = f"@ {station}"
-                if taxi:
-                    self.ship = "adder_taxi"
-
-            # Supercruise
-            case {
-                "event": "SupercruiseEntry",
-            }:
-                self.status = Status.SUPERCRUISE
-                self.body = None
-
-            case {
-                "event": "FSDJump",
-                "StarSystem": starsystem,
-            }:
-                self.status = Status.SUPERCRUISE
-                self.starsystem = starsystem
-                self.body = None
-
-            # Supercruise - Near Body
-            case {
-                "event": "ApproachBody",
-                "Body": body,
-            }:
-                self.body = body.replace(self.starsystem, "")
-
-            case {
-                "event": "LeaveBody",
-            }:
-                self.body = None
-
-            # Normal Space
-            case {"event": "Undocked"}:
-                self.status = Status.NORMAL_SPACE
-
-            case {"event": "SupercruiseExit", "Body": body, "BodyType": body_type}:
-                self.status = Status.NORMAL_SPACE
-
-                body = body.replace(self.starsystem, "")
-                self.body = body
-                if body_type == "Station":
-                    self.body = f"@ {body}"
-
-            case {
-                "event": "Liftoff",
-                "PlayerControlled": True,
-            }:
-                self.status = Status.NORMAL_SPACE
-
-            # Landed
-            case {
-                "event": "Touchdown",
-                "PlayerControlled": True,
-                "OnPlanet": True,
-            }:
-                self.status = Status.LANDED
-
-            case {"event": "DockSRV"}:
-                self.status = Status.LANDED
+            if slv_key:
+                self.slv = slv_key
                 self.srv = None
-                # Ship handeled by Loadout event
-
-            case {
-                "event": "Embark",
-                "OnPlanet": True,
-                "SRV": False,
-                "Taxi": taxi,
-            }:
-                self.status = Status.LANDED
-                self.taxi = taxi
-                if taxi:
-                    self.ship = "adder_taxi"
-            # SRV
-            case {
-                "event": "LaunchSRV",
-                "PlayerControlled": True,
-                "SRVType": srv,
-            }:
+                self.srv_display = None
+                self.status = Status.SLV
+            elif ship_key in SRVS:
+                self.srv = _srv_key(ship_key, ship_localised)
+                self.srv_display = _srv_display_name(
+                    ship_localised, SRVS.get(self.srv, _readable(self.srv) or "SRV")
+                )
+                self.slv = None
                 self.status = Status.SRV
-                self.srv = srv
+            else:
+                self.ship = ship_key
+                self.srv = None
+                self.slv = None
+                self.srv_display = None
+                if event.get("StartLanded"):
+                    self.status = Status.LANDED
+            return
 
-            case {
-                "event": "Embark",
-                "OnPlanet": True,
-                "SRV": True,
-            }:
-                self.status = Status.SRV
+        if event_name in {"Loadout", "ShipyardSwap"}:
+            ship_key = _key(event.get("Ship"))
+            if ship_key:
+                self.ship = ship_key
+                if self.status is not Status.SRV:
+                    self.srv = None
+            return
 
-            # OnFoot
-            case {"event": "SuitLoadout", "SuitName": suit}:
-                self.ship = suit
+        if event_name == "SuitLoadout":
+            self.ship = _key(event.get("SuitName"))
+            return
 
-            # OnFoot - Station
-            case {
-                "event": "Disembark",
-                "OnStation": True,
-                "Taxi": taxi,
-            }:
-                self.status = Status.ON_FOOT_STATION
+        if event_name in {"Powerplay", "PowerplayJoin"}:
+            self.power = event.get("Power", self.power)
+            return
 
-                if taxi:
-                    self.taxi = False
+        if event_name == "PowerplayDefect":
+            self.power = event.get("ToPower", self.power)
+            return
 
-            case {
-                "event": "DropShipDeployed",
-                "OnStation": True,
-            }:
-                self.status = Status.ON_FOOT_STATION
+        if event_name == "PowerplayLeave":
+            self.power = None
+            return
 
-            # OnFoot - Planet
-            case {
-                "event": "Disembark",
-                "OnPlanet": True,
-                "Taxi": taxi,
-            }:
-                self.status = Status.ON_FOOT_PLANET
+        if event_name == "Location":
+            self.starsystem = event.get("StarSystem", self.starsystem)
+            body = event.get("Body")
+            self.body = None
+            if body:
+                body_name = str(body).replace(self.starsystem, "").strip()
+                self.body = f"@ {body_name}" if event.get("BodyType") == "Station" else body_name
 
-                if taxi:
-                    self.taxi = False
-                # Ship handled by SuitLoadout
+            if event.get("Taxi"):
+                self.taxi = True
+                self.ship = "adder_taxi"
 
-            case {
-                "event": "DropShipDeploy",
-                "OnPlanet": True,
-            }:
-                self.status = Status.ON_FOOT_PLANET
+            if event.get("StationType") in {"FleetCarrier", "SquadronCarrier"}:
+                self.carrier_system = self.starsystem
+                if station_name := event.get("StationName"):
+                    self.carrier_callsign = str(station_name).removeprefix("FC ").strip()
 
-            # Wing
-            case {"event": "WingJoin"} | {"event": "WingAdd"}:
-                self.multicrew_mode = "Wing"
-
-            case {"event": "WingLeave"}:
-                self.multicrew_mode = None
-
-            # Multicew
-            case {"event": "EndCrewSession"} | {"event": "QuitACrew"}:
-                self.multicrew_mode = None
-                self.multicrew_size = 0
-
-            case {"event": "JoinACrew"}:
+            if event.get("Multicrew"):
                 self.multicrew_mode = "Multicrew"
 
-            # Powerplay
-            case {
-                "event": "PowerplayJoin",
-                "Power": power,
-            } | {
-                "event": "PowerplayDefect",
-                "ToPower": power,
-            }:
-                self.power = power
+            if event.get("Docked"):
+                self.status = Status.DOCKED
+                station = event.get("StationName")
+                if station:
+                    self.body = f"@ {station}"
+            elif event.get("InSRV"):
+                slv_key = _slv_key(event.get("SRVType"), event.get("SRVType_Localised"))
+                if slv_key or self.slv:
+                    self.slv = slv_key or self.slv
+                    self.srv = None
+                    self.status = Status.SLV
+                else:
+                    self.status = Status.SRV
+                    self.srv = (
+                        _srv_key(event.get("SRVType"), event.get("SRVType_Localised"))
+                        or self.srv
+                    )
+                    if localised_srv := event.get("SRVType_Localised"):
+                        self.srv_display = _srv_display_name(localised_srv, self.srv_display)
+            elif event.get("OnFoot"):
+                if event.get("BodyType") == "Planet":
+                    self.status = Status.ON_FOOT_PLANET
+                else:
+                    self.status = Status.ON_FOOT_STATION
+                    if body:
+                        self.body = f"@ {body}"
+            else:
+                self.status = Status.NORMAL_SPACE
+            return
 
-            case {"event": "PowerplayLeave"}:
-                self.power = None
+        if event_name == "Docked":
+            self.status = Status.DOCKED
+            station = event.get("StationName")
+            if station:
+                self.body = f"@ {station}"
+            if event.get("StationType") in {"FleetCarrier", "SquadronCarrier"}:
+                self.carrier_system = self.starsystem
+                if station:
+                    self.carrier_callsign = str(station).removeprefix("FC ").strip()
+            return
 
-            # Various
-            case {"event": "CarrierJump", "StarSystem": starsystem}:
-                self.starsystem = starsystem
+        if event_name == "Undocked":
+            self.status = Status.NORMAL_SPACE
+            return
+
+        if event_name == "Embark":
+            taxi = bool(event.get("Taxi"))
+            self.taxi = taxi
+            if event.get("OnStation"):
+                self.status = Status.DOCKED
+                if station := event.get("StationName"):
+                    self.body = f"@ {station}"
+                if taxi:
+                    self.ship = "adder_taxi"
+            elif event.get("OnPlanet"):
+                if event.get("SRV"):
+                    self.status = Status.SLV if self.slv else Status.SRV
+                else:
+                    self.status = Status.LANDED
+                    if taxi:
+                        self.ship = "adder_taxi"
+            return
+
+        if event_name == "Disembark":
+            self.taxi = False if event.get("Taxi") else self.taxi
+            self.status = (
+                Status.ON_FOOT_STATION
+                if event.get("OnStation")
+                else Status.ON_FOOT_PLANET
+            )
+            return
+
+        if event_name in {"SupercruiseEntry"}:
+            self.status = Status.SUPERCRUISE
+            self.body = None
+            return
+
+        if event_name == "FSDJump":
+            self.status = Status.SUPERCRUISE
+            self.starsystem = event.get("StarSystem", self.starsystem)
+            self.body = None
+            return
+
+        if event_name == "CarrierJump":
+            carrier_system = event.get("StarSystem") or event.get("SystemName")
+            if carrier_system:
+                self.carrier_system = carrier_system
+            self.carrier_destination = None
+            if event.get("Docked"):
+                if carrier_system:
+                    self.starsystem = carrier_system
+                    self.carrier_system = carrier_system
+                self.status = Status.DOCKED
+                if station := event.get("StationName"):
+                    self.body = f"@ {station}"
+                    if event.get("StationType") in {"FleetCarrier", "SquadronCarrier"}:
+                        self.carrier_callsign = str(station).removeprefix("FC ").strip()
+            return
+
+        if event_name == "CarrierJumpRequest":
+            self.carrier_destination = event.get("SystemName") or event.get("StarSystem")
+            return
+
+        if event_name in {"CarrierJumpCancelled"}:
+            self.carrier_destination = None
+            return
+
+        if event_name in {"CarrierBuy", "CarrierLocation"}:
+            carrier_system = (
+                event.get("Location")
+                or event.get("StarSystem")
+                or event.get("SystemName")
+            )
+            if carrier_system:
+                self.carrier_system = carrier_system
+            if callsign := event.get("Callsign"):
+                self.carrier_callsign = callsign
+            return
+
+        if event_name in {"CarrierStats", "CarrierNameChanged", "CarrierNameChange"}:
+            if name := event.get("Name"):
+                self.carrier_name = name
+            if callsign := event.get("Callsign"):
+                self.carrier_callsign = callsign
+            return
+
+        if event_name == "ApproachBody":
+            if body := event.get("Body"):
+                self.body = str(body).replace(self.starsystem, "").strip()
+            return
+
+        if event_name == "LeaveBody":
+            self.body = None
+            return
+
+        if event_name == "SupercruiseExit":
+            self.status = Status.NORMAL_SPACE
+            body = event.get("Body")
+            if body:
+                body_name = str(body).replace(self.starsystem, "").strip()
+                self.body = f"@ {body_name}" if event.get("BodyType") == "Station" else body_name
+            return
+
+        if event_name == "Liftoff" and event.get("PlayerControlled", True):
+            self.status = Status.NORMAL_SPACE
+            return
+
+        if event_name == "Touchdown" and event.get("PlayerControlled", True) and event.get("OnPlanet", True):
+            self.status = Status.LANDED
+            return
+
+        if event_name == "LaunchSRV":
+            slv_key = _slv_key(event.get("SRVType"), event.get("SRVType_Localised"))
+            if slv_key:
+                self.status = Status.SLV
+                self.slv = slv_key
+                self.srv = None
+                self.srv_display = None
+            else:
+                self.status = Status.SRV
+                self.srv = _srv_key(event.get("SRVType"), event.get("SRVType_Localised"))
+                self.srv_display = _srv_display_name(
+                    event.get("SRVType_Localised"), SRVS.get(self.srv or "", "SRV")
+                )
+                self.slv = None
+            return
+
+        if event_name == "RestockVehicle":
+            # RestockVehicle identifies the fighter model and its hangar ID.
+            # LaunchFighter later supplies that same ID when the player launches it.
+            fighter_type = _key(event.get("Type"))
+            fighter_id = event.get("ID")
+            if fighter_type in FIGHTERS and fighter_id is not None:
+                try:
+                    self.fighter_types_by_id[int(fighter_id)] = fighter_type
+                except (TypeError, ValueError):
+                    logger.debug("Ignoring invalid fighter ID: {fighter_id}", fighter_id=fighter_id)
+            return
+
+        if event_name == "LaunchFighter" and event.get("PlayerControlled", False):
+            loadout = str(event.get("Loadout", "")).strip().lower()
+
+            # Frontier logs the Nomad using LaunchFighter on some game builds.
+            # Its loadout names are distinct from standard SLF loadout names.
+            if loadout in {"base", "galactic", "stellar"}:
+                self.status = Status.SLV
+                self.slv = "lander01"
+                self.srv = None
+                self.srv_display = None
+                self.fighter = None
+                self.fighter_id = None
+                return
+
+            raw_fighter_id = event.get("ID")
+            try:
+                fighter_id = int(raw_fighter_id) if raw_fighter_id is not None else None
+            except (TypeError, ValueError):
+                fighter_id = None
+
+            self.status = Status.FIGHTER
+            self.fighter_id = fighter_id
+            self.fighter = (
+                self.fighter_types_by_id.get(fighter_id)
+                if fighter_id is not None
+                else None
+            )
+            self.srv = None
+            self.srv_display = None
+            self.slv = None
+            return
+
+        if event_name in {"DockFighter", "FighterDestroyed"}:
+            event_fighter_id = event.get("ID")
+            if (
+                event_name == "DockFighter"
+                or self.fighter_id is None
+                or event_fighter_id is None
+                or str(event_fighter_id) == str(self.fighter_id)
+            ):
+                self.fighter = None
+                self.fighter_id = None
+                if self.status is Status.FIGHTER:
+                    self.status = Status.NORMAL_SPACE
+            return
+
+        if event_name in {"DockSRV", "SRVDestroyed"}:
+            self.status = Status.LANDED
+            self.srv = None
+            self.slv = None
+            self.srv_display = None
+            return
+
+        if event_name in {"DropShipDeploy", "DropShipDeployed"}:
+            if event.get("OnStation"):
+                self.status = Status.ON_FOOT_STATION
+            elif event.get("OnPlanet"):
+                self.status = Status.ON_FOOT_PLANET
+            return
+
+        if event_name in {"WingJoin", "WingAdd"}:
+            self.multicrew_mode = "Wing"
+            return
+
+        if event_name == "WingLeave":
+            self.multicrew_mode = None
+            return
+
+        if event_name in {"EndCrewSession", "QuitACrew"}:
+            self.multicrew_mode = None
+            self.multicrew_size = 0
+            return
+
+        if event_name == "JoinACrew":
+            self.multicrew_mode = "Multicrew"
+            return
 
     def rpc_dict(self) -> dict[str, str | None]:
         state: list[str] = []
+        large_text: list[str] = []
         details: str | None = None
         start: str | None = None
-        large_text: list[str] = []
-        large_image = "elite-dangerous-logo-2018"
-
+        large_image = DEFAULT_IMAGE
         conf = settings.rich_presence
 
         if conf.gamemode and self.game_mode:
             state.append(self.game_mode)
-
         if conf.multicrew_mode and self.multicrew_mode:
             state.append(self.multicrew_mode)
-
         if conf.cmdr and self.cmdr:
             large_text.append(f"CMDR {self.cmdr}")
-
-        vessle = self.srv if self.status is Status.SRV else self.ship
-        if conf.ship_text and vessle in VESSELS:
-            large_text.append(VESSELS[vessle])
-
         if conf.power and self.power:
             large_text.append(self.power)
+
+        if self.status is Status.FIGHTER:
+            active_vessel = self.fighter
+        elif self.status is Status.SLV and self.slv:
+            active_vessel = self.slv
+        elif self.status is Status.SRV and self.srv:
+            active_vessel = self.srv
+        else:
+            active_vessel = self.ship
+
+        if self.status is Status.FIGHTER:
+            active_name = FIGHTERS.get(self.fighter or "", "Ship-Launched Fighter")
+        else:
+            active_name = (
+                self.srv_display
+                if self.status is Status.SRV and self.srv_display
+                else VESSELS.get(active_vessel or "", _readable(active_vessel))
+            )
+        if conf.ship_text and active_name:
+            large_text.append(active_name)
+
+        if getattr(conf, "carrier_info", True):
+            carrier_label = self.carrier_name or "Fleet Carrier"
+            carrier_bits = [carrier_label]
+            if self.carrier_callsign:
+                carrier_bits.append(f"({self.carrier_callsign})")
+            if self.carrier_system:
+                carrier_bits.append(f"@ {self.carrier_system}")
+            if self.carrier_destination:
+                carrier_bits.append(f"Jumping to {self.carrier_destination}")
+            if self.carrier_name or self.carrier_callsign or self.carrier_system or self.carrier_destination:
+                large_text.append(" ".join(carrier_bits))
 
         if conf.time_elapsed and self.secs_elapsed:
             start = str(self.secs_elapsed)
 
         if conf.location:
             details = self.starsystem
-
             if self.body:
                 details = f"{details} {self.body}"
 
@@ -382,19 +587,26 @@ class EventProcessor:
                 case Status.LANDED:
                     details += " - Landed"
                 case Status.SRV:
-                    details += f" - {SRVS[self.srv]}"
+                    srv_name = self.srv_display or SRVS.get(
+                        self.srv or "", _readable(self.srv) or "Vehicle"
+                    )
+                    details += f" - {srv_name}"
+                case Status.SLV:
+                    details += f" - {SLVS.get(self.slv or '', 'Ship-launched vessel')}"
+                case Status.FIGHTER:
+                    details += f" - {FIGHTERS.get(self.fighter or '', 'Ship-Launched Fighter')}"
                 case Status.ON_FOOT_STATION:
                     details += " - On Station"
                 case Status.ON_FOOT_PLANET:
                     details += " - On Planet"
 
-        if conf.ship_icon and self.ship:
-            large_image = self.ship
+        if conf.ship_icon and active_vessel:
+            large_image = SHIP_IMAGES.get(active_vessel, DEFAULT_IMAGE)
 
         return {
             "state": " | ".join(state) or None,
             "details": details,
             "start": start,
-            "large_text": " | ".join(large_text) or None,
+            "large_text": " | ".join(large_text)[:128] or None,
             "large_image": large_image,
         }
