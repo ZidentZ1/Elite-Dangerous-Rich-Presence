@@ -15,4 +15,4 @@ The 5.11 development updates add current vessel IDs, Fleet Carrier information, 
 
 Frontier previewed the Copperhead in its 26 November 2026 developer log. It is not mapped in the live vessel catalogue yet. Add it only after release notes or a live journal capture confirms its exact journal identifier and image source. This avoids publishing a guessed ship key that would never match the journal.
 
-Source: [Elite Dangerous November 2026 Dev Log](https://store.steampowered.com/news/app/359320/view/)
+Source: [Elite Dangerous November 2026 Dev Log](https://store.steampowered.com/news/app/359320/view/676264505051710421)
