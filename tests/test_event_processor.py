@@ -72,6 +72,14 @@ class EventProcessorTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Andersen", self.processor.rpc_dict()["large_text"])
         self.assertIn("Colonia", self.processor.rpc_dict()["large_text"])
 
+    async def test_conflict_zone_drop_ship_deploy_keeps_on_foot_status(self):
+        await self.processor({
+            "event": "DropShipDeploy",
+            "OnPlanet": True,
+            "OnStation": False,
+        })
+        self.assertEqual(self.processor.status, Status.ON_FOOT_PLANET)
+
     async def test_new_ship_journal_identifier_sets_ship_image(self):
         await self.processor({
             "event": "LoadGame",
