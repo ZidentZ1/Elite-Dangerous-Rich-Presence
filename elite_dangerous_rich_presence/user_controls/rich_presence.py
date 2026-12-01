@@ -172,6 +172,19 @@ class RichPresenceOptions(ft.UserControl):
                                 ),
                             ],
                         ),
+                        ft.Row(
+                            alignment=ft.MainAxisAlignment.START,
+                            controls=[
+                                ft.Container(
+                                    content=ft.Switch(
+                                        label="Carrier Info",
+                                        value=settings.rich_presence.carrier_info,
+                                        on_change=self.set_value,
+                                    ),
+                                    width=200,
+                                ),
+                            ],
+                        ),
                     ]
                 ),
             )
