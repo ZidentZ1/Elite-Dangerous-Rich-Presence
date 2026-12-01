@@ -118,5 +118,13 @@
   },
   "SLVS": {
     "lander01": "Nomad"
+  },
+  "FIGHTERS": {
+    "federation_fighter": "F63 Condor",
+    "empire_fighter": "GU-97",
+    "independent_fighter": "Taipan",
+    "gdn_hybrid_fighter_v1": "XG7 Trident",
+    "gdn_hybrid_fighter_v2": "XG8 Javelin",
+    "gdn_hybrid_fighter_v3": "XG9 Lance"
   }
 }
