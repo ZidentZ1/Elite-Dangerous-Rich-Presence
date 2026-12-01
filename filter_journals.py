@@ -1,4 +1,4 @@
-"""This script pulls all Journal files and filters the events, then writes that as valid json to the out dir."""
+"""Filter relevant Elite Dangerous journal events for local diagnostics."""
 import json
 import os
 from pathlib import Path
@@ -12,7 +12,7 @@ journal_dir = Path(
 
 out_dir = Path("./filtered_journals")
 
-filter_events = [
+filter_events = {
     "Fileheader",
     "Shutdown",
     "Commander",
@@ -37,8 +37,16 @@ filter_events = [
     "PowerplayDefect",
     "PowerplayJoin",
     "PowerplayLeave",
+    "CarrierBuy",
     "CarrierJump",
+    "CarrierJumpRequest",
+    "CarrierJumpCancelled",
+    "CarrierLocation",
+    "CarrierStats",
+    "CarrierNameChanged",
+    "CarrierNameChange",
     "DropShipDeploy",
+    "DropShipDeployed",
     "Embark",
     "Disembark",
     "SuitLoadout",
@@ -54,25 +62,24 @@ filter_events = [
     "LaunchFighter",
     "LaunchSRV",
     "QuitACrew",
-    "Shutdown",
     "VehicleSwitch",
     "WingAdd",
     "WingJoin",
     "WingLeave",
-]
+}
 
 out_dir.mkdir(parents=True, exist_ok=True)
 
 for entry in out_dir.iterdir():
-    entry.unlink()
+    if entry.is_file():
+        entry.unlink()
 
 for entry in journal_dir.glob("Journal*.log"):
     data: list[dict] = []
-    for line in entry.read_text().splitlines():
+    for line in entry.read_text(encoding="utf-8").splitlines():
         event = json.loads(line)
-
-        if event["event"] in filter_events:
+        if event.get("event") in filter_events:
             data.append(event)
 
     out_file = out_dir / f"{entry.stem}.json"
-    out_file.write_text(json.dumps(data))
+    out_file.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
