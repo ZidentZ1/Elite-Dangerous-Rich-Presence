@@ -94,8 +94,12 @@ def _srv_key(raw_value: Any, localised_value: Any = None) -> str | None:
 
     if raw in SRVS:
         return raw
+    rhino_key = next(
+        (vehicle_key for vehicle_key, name in SRVS.items() if name.lower() == "rhino"),
+        "mev_rhino",
+    )
     if "rhino" in localised or (raw and "rhino" in raw):
-        return "rhino"
+        return rhino_key
 
     if localised:
         for vehicle_key, display_name in SRVS.items():
