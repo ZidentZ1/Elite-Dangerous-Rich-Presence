@@ -121,6 +121,14 @@ def _slv_key(raw_value: Any, localised_value: Any = None) -> str | None:
     return None
 
 
+def _srv_display_name(localised_value: Any, fallback: str | None = None) -> str:
+    """Remove the redundant SRV prefix from localized vehicle labels."""
+    name = str(localised_value or fallback or "SRV").strip()
+    if name.lower().startswith("srv "):
+        name = name[4:].strip()
+    return name
+
+
 class EventProcessor:
     def __init__(self) -> None:
         self.reset_state()
@@ -193,8 +201,8 @@ class EventProcessor:
                 self.status = Status.SLV
             elif ship_key in SRVS:
                 self.srv = _srv_key(ship_key, ship_localised)
-                self.srv_display = str(
-                    ship_localised or SRVS.get(self.srv, _readable(self.srv) or "SRV")
+                self.srv_display = _srv_display_name(
+                    ship_localised, SRVS.get(self.srv, _readable(self.srv) or "SRV")
                 )
                 self.slv = None
                 self.status = Status.SRV
@@ -268,7 +276,8 @@ class EventProcessor:
                         _srv_key(event.get("SRVType"), event.get("SRVType_Localised"))
                         or self.srv
                     )
-                    self.srv_display = event.get("SRVType_Localised") or self.srv_display
+                    if localised_srv := event.get("SRVType_Localised"):
+                        self.srv_display = _srv_display_name(localised_srv, self.srv_display)
             elif event.get("OnFoot"):
                 if event.get("BodyType") == "Planet":
                     self.status = Status.ON_FOOT_PLANET
@@ -411,7 +420,9 @@ class EventProcessor:
             else:
                 self.status = Status.SRV
                 self.srv = _srv_key(event.get("SRVType"), event.get("SRVType_Localised"))
-                self.srv_display = event.get("SRVType_Localised")
+                self.srv_display = _srv_display_name(
+                    event.get("SRVType_Localised"), SRVS.get(self.srv or "", "SRV")
+                )
                 self.slv = None
             return
 
