@@ -16,16 +16,17 @@ jobs:
   publish:
     runs-on: windows-latest
     steps:
-      - name: Require the default branch and validate release tag
+      - name: Validate release request
         shell: pwsh
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
-          if ("$env:GITHUB_REF" -ne "refs/heads/master") {
-            throw "Run this workflow from the master branch."
+          if ($env:GITHUB_REF -ne 'refs/heads/master') {
+            throw 'Run this workflow from the master branch.'
           }
-          $tag = $env:RELEASE_TAG
-          if ($tag -notmatch '^v\d+\.\d+\.\d+
+          if ($env:RELEASE_TAG -notmatch '^v[0-9]+[.][0-9]+[.][0-9]+$') {
+            throw 'Use a release tag such as v5.12.0.'
+          }
 
       - name: Check out source
         uses: actions/checkout@v4
@@ -48,13 +49,13 @@ jobs:
       - name: Verify packaged application
         shell: pwsh
         run: |
-          $exe = "dist/Elite Dangerous Rich Presence/Elite Dangerous Rich Presence.exe"
-          $catalogue = "dist/Elite Dangerous Rich Presence/_internal/elite_dangerous_rich_presence/vessels.json"
+          $exe = 'dist/Elite Dangerous Rich Presence/Elite Dangerous Rich Presence.exe'
+          $catalogue = 'dist/Elite Dangerous Rich Presence/_internal/elite_dangerous_rich_presence/vessels.json'
           if (-not (Test-Path $exe)) {
-            throw "Expected Windows executable was not created."
+            throw 'Expected Windows executable was not created.'
           }
           if (-not (Test-Path $catalogue)) {
-            throw "Bundled vessels.json was not found in the packaged application."
+            throw 'Bundled vessels.json was not found in the packaged application.'
           }
 
       - name: Create release ZIP
@@ -63,69 +64,13 @@ jobs:
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
-          $tag = $env:RELEASE_TAG
-          $version = $tag.TrimStart("v")
+          $version = $env:RELEASE_TAG.Substring(1)
           $asset = "Elite-Dangerous-Rich-Presence-$version-Windows-x64.zip"
-          Compress-Archive -Path "dist/Elite Dangerous Rich Presence/*" -DestinationPath $asset -Force
+          Compress-Archive -Path 'dist/Elite Dangerous Rich Presence/*' -DestinationPath $asset -Force
           "asset=$asset" >> $env:GITHUB_OUTPUT
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3.0.4
-        with:
-          tag_name: ${{ inputs.release_tag }}
-          target_commitish: ${{ github.sha }}
-          name: Elite Dangerous Rich Presence ${{ inputs.release_tag }}
-          body_path: RELEASE_NOTES.md
-          files: ${{ steps.package.outputs.asset }}
-          draft: false
-          prerelease: false
-          fail_on_unmatched_files: true
-) {
-            throw "Use a release tag such as v5.12.0."
-          }
-
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v5
-
-      - name: Install project dependencies
-        run: uv sync
-
-      - name: Build Windows application
-        shell: cmd
-        run: build.bat
-
-      - name: Verify packaged application
-        shell: pwsh
-        run: |
-          $exe = "dist/Elite Dangerous Rich Presence/Elite Dangerous Rich Presence.exe"
-          $catalogue = "dist/Elite Dangerous Rich Presence/_internal/elite_dangerous_rich_presence/vessels.json"
-          if (-not (Test-Path $exe)) {
-            throw "Expected Windows executable was not created."
-          }
-          if (-not (Test-Path $catalogue)) {
-            throw "Bundled vessels.json was not found in the packaged application."
-          }
-
-      - name: Create release ZIP
-        id: package
-        shell: pwsh
-        run: |
-          $tag = "${{ inputs.release_tag }}"
-          $version = $tag.TrimStart("v")
-          $asset = "Elite-Dangerous-Rich-Presence-$version-Windows-x64.zip"
-          Compress-Archive -Path "dist/Elite Dangerous Rich Presence/*" -DestinationPath $asset -Force
-          "asset=$asset" >> $env:GITHUB_OUTPUT
-
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag }}
           target_commitish: ${{ github.sha }}
