@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.12
+
+- Include `vessels.json` inside the Windows application package.
+- Load the current vessel catalogue from the active development branch.
+- Replace the Lynx Highliner trailer thumbnail with clean official artwork.
+- Add an automated build check for the packaged vessel catalogue.
+
 ## 5.11
 
 - Added Type-11 Prospector, Caspian Explorer, Kestrel Mk II, Lynx Highliner and Anaconda Mk II.
