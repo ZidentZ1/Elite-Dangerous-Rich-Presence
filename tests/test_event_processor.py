@@ -45,6 +45,7 @@ class EventProcessorTests(unittest.IsolatedAsyncioTestCase):
         })
         self.assertEqual(self.processor.status, Status.SRV)
         self.assertEqual(self.processor.srv, "mev_rhino")
+        self.assertEqual(self.processor.srv_display, "Rhino")
         self.assertIsNone(self.processor.slv)
 
     async def test_fleet_carrier_presence(self):
