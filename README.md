@@ -29,7 +29,7 @@
 <h3 align="center">Elite Dangerous Rich Presence</h3>
 
   <p align="center">
-    A standalone Discord Rich Presence application which hides in the System Tray.
+    A community-maintained Discord Rich Presence application for Elite Dangerous, based on VeeLume’s original project.
     <br />
     <a href="https://github.com/ZidentZ1/Elite-Dangerous-Rich-Presence/blob/master/README.md"><strong>Explore the docs »</strong></a>
     <br />
@@ -139,6 +139,17 @@ If you want to modify and build your own app, then follow the installation and u
 
 
 <!-- USAGE EXAMPLES -->
+## Publishing a release
+
+Maintainers can publish a Windows release from the GitHub Actions tab:
+
+1. Open Actions and select `Publish Windows Release`.
+2. Select the `master` branch.
+3. Enter a release tag such as `v5.12.0`.
+4. Run the workflow.
+
+The workflow builds the Windows x64 app, verifies that the executable and `vessels.json` are packaged, creates the Git tag if needed, and publishes the release with the Windows ZIP. GitHub automatically provides source-code ZIP and tar.gz archives for the tag.
+
 ## Usage
 
 <!-- Use this space to show useful examples of how a project can be used. Additional screenshots, code examples and demos work well in this space. You may also link to more resources. -->
