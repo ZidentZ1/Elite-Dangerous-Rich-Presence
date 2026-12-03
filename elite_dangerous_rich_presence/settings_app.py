@@ -23,6 +23,7 @@ async def minimize_button(event: ft.ControlEvent):
 
 async def menu(messages: asyncio.Queue, page: ft.Page):
     page.title = "Elite Dangerous Rich Presence"
+    page.scroll = ft.ScrollMode.AUTO
     page.window_title_bar_hidden = True
     page.window_frameless = True
 

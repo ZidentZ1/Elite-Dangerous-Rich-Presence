@@ -1,12 +1,11 @@
 import asyncio
-import os
 from pathlib import Path
 
 import win32gui
 from loguru import logger
 from pypresence import AioPresence
 
-from elite_dangerous_rich_presence import LATEST_RELEASE_URL, __version__
+from elite_dangerous_rich_presence import __version__
 from elite_dangerous_rich_presence.event_processor import EventProcessor
 from elite_dangerous_rich_presence.journal_reader import (
     JournalReader,
