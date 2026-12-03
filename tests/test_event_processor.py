@@ -44,10 +44,10 @@ class EventProcessorTests(unittest.IsolatedAsyncioTestCase):
         try:
             settings.general.custom_button_label = "View Inara Profile"
             settings.general.custom_button_url = ""
-            self.assertNotIn("buttons", self.processor.rpc_dict())
+            self.assertEqual(self.processor.rpc_dict()["buttons"], [])
 
             settings.general.custom_button_url = "http://inara.cz/elite/cmdr/383562/"
-            self.assertNotIn("buttons", self.processor.rpc_dict())
+            self.assertEqual(self.processor.rpc_dict()["buttons"], [])
         finally:
             settings.general.custom_button_label = previous_label
             settings.general.custom_button_url = previous_url

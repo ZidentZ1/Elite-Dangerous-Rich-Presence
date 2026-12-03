@@ -1,4 +1,4 @@
-__version__ = "5.14"
+__version__ = "5.14.1"
 __version_info__ = (5, 14)
 
 LATEST_RELEASE_URL = (

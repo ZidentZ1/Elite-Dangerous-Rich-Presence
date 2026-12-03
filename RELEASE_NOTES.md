@@ -1,24 +1,25 @@
-# Elite Dangerous Rich Presence 5.14
+# Elite Dangerous Rich Presence 5.14.1
 
-A community-maintained update to the original Elite Dangerous Rich Presence application.
+A community-maintained patch release for the original Elite Dangerous Rich Presence application.
 
-## Highlights
+## Fixes
 
-- Uses a separate small Rich Presence icon for Wing and Multicrew. Wing uses the connected-people icon, and Multicrew uses the green people icon.
-- Keeps the game mode as the state when you are not grouped.
-- During a Wing or Multicrew session, shows the group count in the classic Rich Presence state text, for example `Open (2 of 4)`. The count is capped at four.
-- Tracks Wing membership through `WingJoin` and `WingAdd` journal events.
-- Tracks available Multicrew membership through `JoinACrew`, `CrewMemberJoins`, `CrewMemberQuits` and `KickCrewMember` journal events.
-- Keeps the configurable custom Discord Rich Presence button. The General settings use Inara News as the example link.
-- Retains the expanded vessel catalogue with 50 ship identifiers, Nomad, Rhino and all six standard and Guardian fighters.
-- Retains Fleet Carrier journal tracking and carrier identity in Rich Presence.
-- Retains the existing startup update notification.
+- Enables vertical scrolling in the settings window so every settings section remains accessible in the fixed-size window.
+- Refreshes Discord Rich Presence as soon as the custom button name or URL is saved. You no longer need to wait for another journal event.
+- Sends an explicit empty button list when the custom button is cleared or invalid, preventing an old button from being retained.
+- Adds an explanation beside the custom button fields: Discord does not show Rich Presence buttons to the account that publishes the activity. Other users can see them on the profile.
 
-## Group count behavior
+## Custom button verification
 
-The Wing and Multicrew count appears as ordinary Rich Presence state text, such as `Open (2 of 4)`. This release does not use Discord's native Party Information fields or add a Join button.
+Enter a button name and a valid HTTPS URL in General settings. Move focus away from the field to save it. The activity refreshes automatically. To verify the button, view your profile from another Discord account or ask a friend to check it. Discord hides the button from your own view of your activity.
 
-Counts depend on the membership events present in the local journal. When the local journal does not report every crew member, the displayed Multicrew count can remain partial.
+## Retained features
+
+- Separate Wing and Multicrew small images.
+- Wing and Multicrew state counts, capped at four.
+- Expanded ship, SRV, SLV and fighter support.
+- Fleet Carrier information and hover text.
+- Existing startup update notification.
 
 ## Download and install
 
@@ -33,13 +34,6 @@ Do not move the executable out of the extracted folder. It relies on the accompa
 ## Update notifications
 
 The existing `Check for Updates` setting checks the latest published GitHub Release when the application starts. When a newer release exists, Windows displays a notification that opens the release page. Download and install the new ZIP manually. The application does not automatically replace its executable.
-
-## Known limitations
-
-- The six fighter types are detected from journal events. If the current journal does not contain the matching `RestockVehicle` event, the app can only show a generic fighter label.
-- Frontier's public catalogue does not currently provide verified direct model-specific image-file URLs for the six fighters. They use the standard Elite Dangerous icon.
-- The Scarab SRV also uses the standard icon until a direct official image-file URL can be verified.
-- Automated validation and Windows packaging are used for release checks. Live in-game and Discord behavior still requires testing with an active game session.
 
 ## AI disclosure
 
