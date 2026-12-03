@@ -204,6 +204,12 @@ class GeneralOptions(ft.UserControl):
                             "Leave either field empty to hide it.",
                             size=12,
                         ),
+                        ft.Text(
+                            "Discord hides your own Rich Presence buttons from you. "
+                            "Ask a friend or use another account to verify the button.",
+                            size=12,
+                            color=ft.colors.SECONDARY,
+                        ),
                         self.custom_button_label,
                         self.custom_button_url,
                         self.journal_path,

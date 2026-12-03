@@ -101,6 +101,10 @@ async def main():
     journal_task = asyncio.create_task(journal_reader.watch())
 
     event_processor = EventProcessor()
+    last_custom_button_settings = (
+        settings.general.custom_button_label.strip(),
+        settings.general.custom_button_url.strip(),
+    )
 
     active = True
     while active:
@@ -114,6 +118,15 @@ async def main():
 
         if settings.general.auto_close and not (launcher_active() or game_active()):
             active = False
+
+        current_custom_button_settings = (
+            settings.general.custom_button_label.strip(),
+            settings.general.custom_button_url.strip(),
+        )
+        if current_custom_button_settings != last_custom_button_settings:
+            last_custom_button_settings = current_custom_button_settings
+            logger.info("Custom Discord button settings changed. Refreshing Rich Presence.")
+            await presence.update(**event_processor.rpc_dict())
 
         while not event_queue.empty():
             event = await event_queue.get()

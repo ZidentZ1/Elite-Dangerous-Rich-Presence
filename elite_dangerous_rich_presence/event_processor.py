@@ -682,16 +682,19 @@ class EventProcessor:
             "small_image": small_image,
         }
 
-        # Discord supports up to two RPC buttons. This fork exposes one user-configured button.
+        # Always send the buttons field so clearing the settings removes an old button.
+        buttons: list[dict[str, str]] = []
         button_label = settings.general.custom_button_label.strip()
         button_url = settings.general.custom_button_url.strip()
         parsed_url = urlsplit(button_url)
         if (
             button_label
             and len(button_label) <= 32
+            and len(button_url) <= 512
             and parsed_url.scheme == "https"
             and parsed_url.netloc
         ):
-            rpc["buttons"] = [{"label": button_label, "url": button_url}]
+            buttons.append({"label": button_label, "url": button_url})
+        rpc["buttons"] = buttons
 
         return rpc
