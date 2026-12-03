@@ -9,8 +9,6 @@
 - Preserve the configurable custom Discord Rich Presence button and Inara News example.
 - Preserve expanded ship, vehicle, fighter and Fleet Carrier support.
 
-# Changelog
-
 ## 5.13
 
 - Add a configurable custom Discord Rich Presence button with a user-defined label and HTTPS URL.
@@ -43,4 +41,3 @@
 - Improved journal field handling and unknown SRV fallbacks.
 - Made the bundled vessel database available when the remote catalogue cannot be reached.
 - Moved release and vessel-data URLs to the fork.
-
