@@ -11,6 +11,7 @@ from elite_dangerous_rich_presence.event_processor import (
     SHIP_IMAGES,
     Status,
     WING_CREW_IMAGE,
+    MULTICREW_IMAGE,
 )
 
 
@@ -112,23 +113,82 @@ class EventProcessorTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Andersen", self.processor.rpc_dict()["large_text"])
         self.assertNotIn("Colonia", self.processor.rpc_dict()["large_text"])
 
-    async def test_wing_and_multicrew_use_small_presence_image(self):
-        await self.processor({"event": "WingJoin"})
+    async def test_game_mode_stays_visible_until_wing_and_wing_count_uses_four_maximum(self):
+        await self.processor({
+            "event": "LoadGame",
+            "Commander": "TestCommander",
+            "Ship": "sidewinder",
+            "GameMode": "Open",
+        })
+        rpc = self.processor.rpc_dict()
+        self.assertEqual(rpc["state"], "Open")
+        self.assertIsNone(rpc["small_image"])
+
+        await self.processor({"event": "WingJoin", "Others": ["Wingmate One"]})
         rpc = self.processor.rpc_dict()
         self.assertEqual(rpc["small_image"], WING_CREW_IMAGE)
         self.assertEqual(rpc["small_text"], "Wing")
+        self.assertEqual(rpc["state"], "Open (2 of 4)")
+
+        await self.processor({"event": "WingAdd", "Name": "Wingmate Two"})
+        self.assertEqual(self.processor.rpc_dict()["state"], "Open (3 of 4)")
+
+        await self.processor({"event": "WingAdd", "Name": "Wingmate Three"})
+        self.assertEqual(self.processor.rpc_dict()["state"], "Open (4 of 4)")
+
+        # Repeated WingAdd entries must not inflate the displayed member count.
+        await self.processor({"event": "WingAdd", "Name": "Wingmate Three"})
+        self.assertEqual(self.processor.rpc_dict()["state"], "Open (4 of 4)")
 
         await self.processor({"event": "WingLeave"})
-        self.assertIsNone(self.processor.rpc_dict()["small_image"])
-
-        await self.processor({"event": "JoinACrew"})
         rpc = self.processor.rpc_dict()
-        self.assertEqual(rpc["small_image"], WING_CREW_IMAGE)
-        self.assertEqual(rpc["small_text"], "Multicrew")
+        self.assertEqual(rpc["state"], "Open")
+        self.assertIsNone(rpc["small_image"])
+        self.assertIsNone(rpc["small_text"])
 
-        await self.processor({"event": "EndCrewSession"})
-        self.assertIsNone(self.processor.rpc_dict()["small_image"])
-        self.assertIsNone(self.processor.rpc_dict()["small_text"])
+    async def test_multicrew_uses_people_icon_and_tracks_known_crew_members(self):
+        await self.processor({
+            "event": "LoadGame",
+            "Commander": "TestCommander",
+            "Ship": "sidewinder",
+            "GameMode": "Open",
+        })
+        await self.processor({"event": "JoinACrew", "Captain": "Captain"})
+        rpc = self.processor.rpc_dict()
+        self.assertEqual(rpc["small_image"], MULTICREW_IMAGE)
+        self.assertEqual(rpc["small_text"], "Multicrew")
+        self.assertEqual(rpc["state"], "Open (2 of 4)")
+
+        await self.processor({"event": "CrewMemberJoins", "Crew": "Third"})
+        self.assertEqual(self.processor.rpc_dict()["state"], "Open (3 of 4)")
+
+        await self.processor({"event": "CrewMemberJoins", "Crew": "Fourth"})
+        self.assertEqual(self.processor.rpc_dict()["state"], "Open (4 of 4)")
+
+        # The crew count is capped at four and duplicate join events are ignored.
+        await self.processor({"event": "CrewMemberJoins", "Crew": "Fourth"})
+        self.assertEqual(self.processor.rpc_dict()["state"], "Open (4 of 4)")
+
+        await self.processor({"event": "CrewMemberQuits", "Crew": "Third"})
+        self.assertEqual(self.processor.rpc_dict()["state"], "Open (3 of 4)")
+
+        await self.processor({"event": "KickCrewMember", "Crew": "Fourth"})
+        self.assertEqual(self.processor.rpc_dict()["state"], "Open (2 of 4)")
+
+        await self.processor({"event": "QuitACrew"})
+        rpc = self.processor.rpc_dict()
+        self.assertEqual(rpc["state"], "Open")
+        self.assertIsNone(rpc["small_image"])
+        self.assertIsNone(rpc["small_text"])
+
+    async def test_helm_crew_member_events_start_and_count_multicrew(self):
+        await self.processor({"event": "CrewMemberJoins", "Crew": "Crewmate"})
+        rpc = self.processor.rpc_dict()
+        self.assertEqual(rpc["small_image"], MULTICREW_IMAGE)
+        self.assertEqual(rpc["state"], "2 of 4")
+
+        await self.processor({"event": "CrewMemberJoins", "Crew": "Second"})
+        self.assertEqual(self.processor.rpc_dict()["state"], "3 of 4")
 
     async def test_conflict_zone_drop_ship_deploy_keeps_on_foot_status(self):
         await self.processor({

@@ -64,6 +64,8 @@ VESSELS = SHIPS | SUITS | SRVS | SLVS | FIGHTERS
 DEFAULT_IMAGE = "elite-dangerous-logo-2018"
 
 WING_CREW_IMAGE = "https://raw.githubusercontent.com/ZidentZ1/Elite-Dangerous-Rich-Presence/feature/2026-ships-and-presence/images/wing-crew-icon.png"
+MULTICREW_IMAGE = "https://raw.githubusercontent.com/ZidentZ1/Elite-Dangerous-Rich-Presence/feature/2026-ships-and-presence/images/multicrew-people-icon.png"
+MAX_GROUP_SIZE = 4
 
 
 class Status(Enum):
@@ -154,6 +156,9 @@ class EventProcessor:
         self.fighter_types_by_id: dict[int, str] = {}
         self.multicrew_mode: str | None = None
         self.multicrew_size = 0
+        self.wing_members: set[str] = set()
+        self.multicrew_members: set[str] = set()
+        self.multicrew_base_size = 1
         self.secs_elapsed = 0
         self.legacy = False
         self.taxi = False
@@ -266,6 +271,9 @@ class EventProcessor:
 
             if event.get("Multicrew"):
                 self.multicrew_mode = "Multicrew"
+                if self.multicrew_size == 0:
+                    self.multicrew_base_size = 2
+                    self.multicrew_size = 2
 
             if event.get("Docked"):
                 self.status = Status.DOCKED
@@ -506,21 +514,75 @@ class EventProcessor:
                 self.status = Status.ON_FOOT_PLANET
             return
 
-        if event_name in {"WingJoin", "WingAdd"}:
+        if event_name == "WingJoin":
             self.multicrew_mode = "Wing"
+            others = event.get("Others", [])
+            self.wing_members = {
+                str(name).strip()
+                for name in others
+                if isinstance(name, str) and name.strip()
+            } if isinstance(others, list) else set()
+            self.multicrew_members.clear()
+            self.multicrew_base_size = 1
+            self.multicrew_size = min(MAX_GROUP_SIZE, 1 + len(self.wing_members))
+            return
+
+        if event_name == "WingAdd":
+            self.multicrew_mode = "Wing"
+            name = event.get("Name")
+            if isinstance(name, str) and name.strip():
+                self.wing_members.add(name.strip())
+            self.multicrew_size = min(MAX_GROUP_SIZE, 1 + len(self.wing_members))
             return
 
         if event_name == "WingLeave":
             self.multicrew_mode = None
+            self.multicrew_size = 0
+            self.wing_members.clear()
+            return
+
+        if event_name == "JoinACrew":
+            self.multicrew_mode = "Multicrew"
+            self.wing_members.clear()
+            self.multicrew_members.clear()
+            captain = event.get("Captain")
+            if isinstance(captain, str) and captain.strip():
+                self.multicrew_members.add(captain.strip())
+            self.multicrew_base_size = 2
+            self.multicrew_size = 2
+            return
+
+        if event_name == "CrewMemberJoins":
+            if self.multicrew_mode != "Multicrew":
+                self.multicrew_mode = "Multicrew"
+                self.multicrew_members.clear()
+                self.multicrew_base_size = 1
+            crew_member = event.get("Crew")
+            if isinstance(crew_member, str) and crew_member.strip():
+                self.multicrew_members.add(crew_member.strip())
+            self.multicrew_size = min(
+                MAX_GROUP_SIZE,
+                max(self.multicrew_base_size, 1 + len(self.multicrew_members)),
+            )
+            return
+
+        if event_name in {"CrewMemberQuits", "KickCrewMember"}:
+            crew_member = event.get("Crew")
+            if isinstance(crew_member, str) and crew_member.strip():
+                self.multicrew_members.discard(crew_member.strip())
+            if self.multicrew_mode == "Multicrew":
+                self.multicrew_size = min(
+                    MAX_GROUP_SIZE,
+                    max(self.multicrew_base_size, 1 + len(self.multicrew_members)),
+                )
             return
 
         if event_name in {"EndCrewSession", "QuitACrew"}:
             self.multicrew_mode = None
             self.multicrew_size = 0
-            return
-
-        if event_name == "JoinACrew":
-            self.multicrew_mode = "Multicrew"
+            self.wing_members.clear()
+            self.multicrew_members.clear()
+            self.multicrew_base_size = 1
             return
 
     def rpc_dict(self) -> dict[str, Any]:
@@ -533,14 +595,21 @@ class EventProcessor:
         small_text: str | None = None
         conf = settings.rich_presence
 
-        if self.multicrew_mode in {"Wing", "Multicrew"}:
+        if self.multicrew_mode == "Wing":
             small_image = WING_CREW_IMAGE
+        elif self.multicrew_mode == "Multicrew":
+            small_image = MULTICREW_IMAGE
+
+        if self.multicrew_mode and conf.multicrew_mode:
             small_text = self.multicrew_mode
 
-        if conf.gamemode and self.game_mode:
+        if self.multicrew_mode and conf.multicrew_size and self.multicrew_size:
+            if conf.gamemode and self.game_mode:
+                state.append(f"{self.game_mode} ({self.multicrew_size} of {MAX_GROUP_SIZE})")
+            else:
+                state.append(f"{self.multicrew_size} of {MAX_GROUP_SIZE}")
+        elif conf.gamemode and self.game_mode:
             state.append(self.game_mode)
-        if conf.multicrew_mode and self.multicrew_mode:
-            state.append(self.multicrew_mode)
         if conf.cmdr and self.cmdr:
             large_text.append(f"CMDR {self.cmdr}")
 
