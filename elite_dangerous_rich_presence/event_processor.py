@@ -62,6 +62,8 @@ VESSELS = SHIPS | SUITS | SRVS | SLVS | FIGHTERS
 
 DEFAULT_IMAGE = "elite-dangerous-logo-2018"
 
+WING_CREW_IMAGE = "https://raw.githubusercontent.com/ZidentZ1/Elite-Dangerous-Rich-Presence/feature/2026-ships-and-presence/images/wing-crew-icon.png"
+
 
 class Status(Enum):
     LAUNCHER = auto()
@@ -526,7 +528,13 @@ class EventProcessor:
         details: str | None = None
         start: str | None = None
         large_image = DEFAULT_IMAGE
+        small_image: str | None = None
+        small_text: str | None = None
         conf = settings.rich_presence
+
+        if self.multicrew_mode in {"Wing", "Multicrew"}:
+            small_image = WING_CREW_IMAGE
+            small_text = self.multicrew_mode
 
         if conf.gamemode and self.game_mode:
             state.append(self.game_mode)
@@ -600,4 +608,6 @@ class EventProcessor:
             "start": start,
             "large_text": " | ".join(large_text)[:128] or None,
             "large_image": large_image,
+            "small_text": small_text,
+            "small_image": small_image,
         }
