@@ -54,9 +54,7 @@ jobs:
         id: package
         shell: pwsh
         run: |
-          $version = (Select-String -Path pyproject.toml -Pattern '^version = "([^"]+)"          if-no-files-found: error
-          retention-days: 30
-).Matches.Groups[1].Value
+          $version = (Select-String -Path pyproject.toml -Pattern '^version = "([^"]+)"$').Matches.Groups[1].Value
           if (-not $version) {
             throw "Could not read the project version from pyproject.toml."
           }

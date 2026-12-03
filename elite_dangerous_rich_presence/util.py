@@ -12,7 +12,7 @@ from loguru import logger
 from elite_dangerous_rich_presence import API_LATEST_RELEASE_URL, __version__
 
 
-_VERSION_PATTERN = re.compile(r"^[vV]?(\\d+)\\.(\\d+)(?:\\.(\\d+))?$")
+_VERSION_PATTERN = re.compile(r"^[vV]?(\d+)\.(\d+)(?:\.(\d+))?$")
 
 
 def parse_release_version(value: str) -> tuple[int, int, int]:
