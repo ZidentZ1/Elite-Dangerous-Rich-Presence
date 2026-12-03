@@ -5,6 +5,7 @@ module reads the current user's USERPROFILE to locate the journal directory.
 """
 import unittest
 
+from elite_dangerous_rich_presence.settings_config import settings
 from elite_dangerous_rich_presence.event_processor import (
     EventProcessor,
     SHIP_IMAGES,
@@ -16,6 +17,39 @@ from elite_dangerous_rich_presence.event_processor import (
 class EventProcessorTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.processor = EventProcessor()
+
+
+    async def test_custom_discord_button_uses_user_configured_name_and_https_link(self):
+        previous_label = settings.general.custom_button_label
+        previous_url = settings.general.custom_button_url
+        try:
+            settings.general.custom_button_label = "View Inara Profile"
+            settings.general.custom_button_url = "https://inara.cz/elite/cmdr/383562/"
+            rpc = self.processor.rpc_dict()
+            self.assertEqual(
+                rpc["buttons"],
+                [{
+                    "label": "View Inara Profile",
+                    "url": "https://inara.cz/elite/cmdr/383562/",
+                }],
+            )
+        finally:
+            settings.general.custom_button_label = previous_label
+            settings.general.custom_button_url = previous_url
+
+    async def test_custom_discord_button_is_omitted_until_both_fields_are_valid(self):
+        previous_label = settings.general.custom_button_label
+        previous_url = settings.general.custom_button_url
+        try:
+            settings.general.custom_button_label = "View Inara Profile"
+            settings.general.custom_button_url = ""
+            self.assertNotIn("buttons", self.processor.rpc_dict())
+
+            settings.general.custom_button_url = "http://inara.cz/elite/cmdr/383562/"
+            self.assertNotIn("buttons", self.processor.rpc_dict())
+        finally:
+            settings.general.custom_button_label = previous_label
+            settings.general.custom_button_url = previous_url
 
     async def test_nomad_load_game_is_ship_launched_vessel(self):
         await self.processor({

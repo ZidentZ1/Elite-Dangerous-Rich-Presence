@@ -34,6 +34,8 @@ class GeneralSettings(BaseModel):
     check_updates: bool = True
     journal_path: Path = DEFAULT_JOURNAL_PATH
     log_level: str = "Info"
+    custom_button_label: str = ""
+    custom_button_url: str = ""
 
     @validator("journal_path")
     def path_exists(cls, v: str | Path) -> Path:

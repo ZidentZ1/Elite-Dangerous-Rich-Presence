@@ -2,6 +2,7 @@ import json
 from enum import Enum, auto
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 from loguru import logger
@@ -522,7 +523,7 @@ class EventProcessor:
             self.multicrew_mode = "Multicrew"
             return
 
-    def rpc_dict(self) -> dict[str, str | None]:
+    def rpc_dict(self) -> dict[str, Any]:
         state: list[str] = []
         large_text: list[str] = []
         details: str | None = None
@@ -602,7 +603,7 @@ class EventProcessor:
         if conf.ship_icon and active_vessel:
             large_image = SHIP_IMAGES.get(active_vessel, DEFAULT_IMAGE)
 
-        return {
+        rpc: dict[str, Any] = {
             "state": " | ".join(state) or None,
             "details": details,
             "start": start,
@@ -611,3 +612,17 @@ class EventProcessor:
             "small_text": small_text,
             "small_image": small_image,
         }
+
+        # Discord supports up to two RPC buttons. This fork exposes one user-configured button.
+        button_label = settings.general.custom_button_label.strip()
+        button_url = settings.general.custom_button_url.strip()
+        parsed_url = urlsplit(button_url)
+        if (
+            button_label
+            and len(button_label) <= 32
+            and parsed_url.scheme == "https"
+            and parsed_url.netloc
+        ):
+            rpc["buttons"] = [{"label": button_label, "url": button_url}]
+
+        return rpc
