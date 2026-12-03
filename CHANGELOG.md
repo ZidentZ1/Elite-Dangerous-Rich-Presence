@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.14
+
+- Use a distinct small Rich Presence icon for Wing and Multicrew. Wing uses the connected-people icon, while Multicrew uses the green people icon.
+- Show the game mode normally when not grouped. During a Wing or Multicrew session, append the current group count, capped at four, to the state text.
+- Track Wing membership from WingJoin and WingAdd journal events.
+- Track available Multicrew membership from JoinACrew, CrewMemberJoins, CrewMemberQuits and KickCrewMember events.
+- Preserve the configurable custom Discord Rich Presence button and Inara News example.
+- Preserve expanded ship, vehicle, fighter and Fleet Carrier support.
+
 ## 5.13
 
 - Add a configurable custom Discord Rich Presence button with a user-defined label and HTTPS URL.

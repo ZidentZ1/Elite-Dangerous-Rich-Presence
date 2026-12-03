@@ -1,15 +1,24 @@
-# Elite Dangerous Rich Presence 5.13
+# Elite Dangerous Rich Presence 5.14
 
 A community-maintained update to the original Elite Dangerous Rich Presence application.
 
 ## Highlights
 
-- Adds a configurable custom Discord Rich Presence button. Set its name and HTTPS link in the General settings.
-- Adds a Wing and Multicrew indicator as the small Rich Presence image.
-- Simplifies ship and Fleet Carrier hover text.
-- Fixes version comparison in the existing startup update check. It now accepts both two-part tags such as `v5.13` and three-part tags such as `v5.13.0`.
-- Retains the expanded vessel catalogue with 50 ship identifiers, the Nomad, Rhino and six standard and Guardian fighters.
+- Uses a separate small Rich Presence icon for Wing and Multicrew. Wing uses the connected-people icon, and Multicrew uses the green people icon.
+- Keeps the game mode as the state when you are not grouped.
+- During a Wing or Multicrew session, shows the group count in the classic Rich Presence state text, for example `Open (2 of 4)`. The count is capped at four.
+- Tracks Wing membership through `WingJoin` and `WingAdd` journal events.
+- Tracks available Multicrew membership through `JoinACrew`, `CrewMemberJoins`, `CrewMemberQuits` and `KickCrewMember` journal events.
+- Keeps the configurable custom Discord Rich Presence button. The General settings use Inara News as the example link.
+- Retains the expanded vessel catalogue with 50 ship identifiers, Nomad, Rhino and all six standard and Guardian fighters.
 - Retains Fleet Carrier journal tracking and carrier identity in Rich Presence.
+- Retains the existing startup update notification.
+
+## Group count behavior
+
+The Wing and Multicrew count appears as ordinary Rich Presence state text, such as `Open (2 of 4)`. This release does not use Discord's native Party Information fields or add a Join button.
+
+Counts depend on the membership events present in the local journal. When the local journal does not report every crew member, the displayed Multicrew count can remain partial.
 
 ## Download and install
 
