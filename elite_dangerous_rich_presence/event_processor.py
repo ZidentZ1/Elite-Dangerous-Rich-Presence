@@ -564,8 +564,6 @@ class EventProcessor:
                 carrier_bits.append(f"({self.carrier_callsign})")
             if self.carrier_system:
                 carrier_bits.append(f"@ {self.carrier_system}")
-            if self.carrier_destination:
-                carrier_bits.append(f"Jumping to {self.carrier_destination}")
             if self.carrier_name or self.carrier_callsign or self.carrier_system or self.carrier_destination:
                 large_text.append(" ".join(carrier_bits))
 
