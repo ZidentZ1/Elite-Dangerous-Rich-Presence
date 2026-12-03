@@ -8,8 +8,7 @@ from pathlib import Path
 import httpx
 from loguru import logger
 
-from elite_dangerous_rich_presence import API_LATEST_RELEASE_URL, __version__
-from elite_dangerous_rich_presence.updater import parse_version
+from elite_dangerous_rich_presence import API_LATEST_RELEASE_URL, __version_info__
 
 
 @unique
@@ -52,30 +51,29 @@ def remove_old_logs(files: list[str]):
 
 
 def is_latest_version() -> bool:
-    """Return True when this build is at least as new as the latest GitHub release."""
+    response = httpx.get(
+        API_LATEST_RELEASE_URL,
+        headers={
+            "Accept": "application/json",
+            "X-GitHub-Api-Version": "2022-11-28",
+        },
+    )
+    tag_name = response.json().get("tag_name", "V0.0")
+    logger.debug("Checking version, latest tag: {tag_name}", tag_name=tag_name)
     try:
-        response = httpx.get(
-            API_LATEST_RELEASE_URL,
-            headers={
-                "Accept": "application/vnd.github+json",
-                "X-GitHub-Api-Version": "2022-11-28",
-            },
-            timeout=10.0,
+        latest_major, latest_minor = tag_name[1:].split(".")
+        latest_major, latest_minor = int(latest_major), int(latest_minor)
+    except ValueError:
+        logger.warning(
+            "Unable to parse latest release version! Skipping version check."
         )
-        response.raise_for_status()
-        tag_name = response.json().get("tag_name")
-        if not isinstance(tag_name, str):
-            raise ValueError("GitHub did not return a release tag.")
-
-        latest_version = parse_version(tag_name)
-        current_version = parse_version(__version__)
-        logger.debug(
-            "Checking version, current: {current}, latest: {latest}",
-            current=current_version,
-            latest=latest_version,
-        )
-        return current_version >= latest_version
-    except (httpx.HTTPError, ValueError, TypeError) as exc:
-        logger.warning("Unable to check the latest release: {error}", error=exc)
-        # Avoid showing an incorrect update notification when GitHub is unavailable.
         return True
+    current_major, current_minor = __version_info__
+
+    if (
+        latest_major > current_major
+        or latest_major == current_major
+        and latest_minor > current_minor
+    ):
+        return False
+    return True
