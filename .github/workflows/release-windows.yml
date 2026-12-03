@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release tag matching pyproject.toml, for example v5.14.1"
+        description: "Release tag matching pyproject.toml, for example v5.14.2"
         required: false
         default: ""
         type: string

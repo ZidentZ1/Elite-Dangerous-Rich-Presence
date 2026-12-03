@@ -1,25 +1,19 @@
-# Elite Dangerous Rich Presence 5.14.1
+# Elite Dangerous Rich Presence 5.14.2
 
-A community-maintained patch release for the original Elite Dangerous Rich Presence application.
+A corrective patch for the custom Discord Rich Presence button.
 
-## Fixes
+## Fix
 
-- Enables vertical scrolling in the settings window so every settings section remains accessible in the fixed-size window.
-- Refreshes Discord Rich Presence as soon as the custom button name or URL is saved. You no longer need to wait for another journal event.
-- Sends an explicit empty button list when the custom button is cleared or invalid, preventing an old button from being retained.
-- Adds an explanation beside the custom button fields: Discord does not show Rich Presence buttons to the account that publishes the activity. Other users can see them on the profile.
+- Prevents Discord RPC from rejecting Rich Presence updates when no custom button is configured. The app now omits the `buttons` field unless both a valid button name and HTTPS URL are present.
+- Keeps the custom Inara link button available when both fields are populated.
+- Retains the immediate Rich Presence refresh when button settings change.
+- Retains the scrollable settings window and all v5.14.1 features.
 
-## Custom button verification
+## Custom button behavior
 
-Enter a button name and a valid HTTPS URL in General settings. Move focus away from the field to save it. The activity refreshes automatically. To verify the button, view your profile from another Discord account or ask a friend to check it. Discord hides the button from your own view of your activity.
+The Discord RPC protocol rejects an explicitly supplied empty button array. When both custom button fields are empty, or either field is invalid, this release leaves the `buttons` field out of the activity payload. When both fields are valid, it sends one button.
 
-## Retained features
-
-- Separate Wing and Multicrew small images.
-- Wing and Multicrew state counts, capped at four.
-- Expanded ship, SRV, SLV and fighter support.
-- Fleet Carrier information and hover text.
-- Existing startup update notification.
+Discord hides Rich Presence buttons from the account that publishes the activity. Ask another Discord account or a friend to verify the button on your profile.
 
 ## Download and install
 

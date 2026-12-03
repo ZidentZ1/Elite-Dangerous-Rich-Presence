@@ -682,8 +682,8 @@ class EventProcessor:
             "small_image": small_image,
         }
 
-        # Always send the buttons field so clearing the settings removes an old button.
-        buttons: list[dict[str, str]] = []
+        # Only include buttons when a valid custom button is configured.
+        # pypresence serializes an empty list, which Discord rejects.
         button_label = settings.general.custom_button_label.strip()
         button_url = settings.general.custom_button_url.strip()
         parsed_url = urlsplit(button_url)
@@ -694,7 +694,6 @@ class EventProcessor:
             and parsed_url.scheme == "https"
             and parsed_url.netloc
         ):
-            buttons.append({"label": button_label, "url": button_url})
-        rpc["buttons"] = buttons
+            rpc["buttons"] = [{"label": button_label, "url": button_url}]
 
         return rpc
