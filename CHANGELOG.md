@@ -1,13 +1,15 @@
 # Changelog
 
+## 5.14.2
+
+- Fix Discord RPC errors when no custom button is configured. Omit the buttons field instead of sending an empty list.
+- Keep custom buttons enabled when both a valid name and HTTPS URL are configured.
+
 ## 5.14.1
 
 - Fix settings content being clipped by enabling vertical scrolling in the settings window.
 - Refresh Discord Rich Presence immediately after the custom button name or URL changes, without waiting for another journal event.
-- Always send the buttons field so clearing or invalidating a custom link removes a previously displayed button.
 - Explain in General settings that Discord hides Rich Presence buttons from the account publishing the activity. Other users can see them.
-
-# Changelog
 
 ## 5.14
 

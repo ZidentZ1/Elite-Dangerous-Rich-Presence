@@ -10,11 +10,11 @@ class ReleaseVersionTests(unittest.TestCase):
     def test_parses_two_part_tag_used_by_legacy_startup_checker(self):
         self.assertEqual(parse_release_version("v5.13"), (5, 13, 0))
 
-    def test_parses_current_5_14_1_patch_release_tag(self):
-        self.assertEqual(parse_release_version("v5.14.1"), (5, 14, 1))
+    def test_parses_current_5_14_2_patch_release_tag(self):
+        self.assertEqual(parse_release_version("v5.14.2"), (5, 14, 2))
 
-    def test_previous_release_is_older_than_5_14_1(self):
-        self.assertFalse(is_version_current("5.14", "v5.14.1"))
+    def test_previous_release_is_older_than_5_14_2(self):
+        self.assertFalse(is_version_current("5.14.1", "v5.14.2"))
 
     def test_parses_three_part_release_tags(self):
         self.assertEqual(parse_release_version("v5.12.1"), (5, 12, 1))

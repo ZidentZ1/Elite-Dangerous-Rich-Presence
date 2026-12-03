@@ -1,6 +1,6 @@
 [project]
 name = "elite-dangerous-rich-presence"
-version = "5.14.1"
+version = "5.14.2"
 description = "A community-maintained Discord Rich Presence application for Elite Dangerous, based on VeeLume’s original MIT-licensed project."
 readme = "README.md"
 requires-python = ">=3.12"
