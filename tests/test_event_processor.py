@@ -117,6 +117,28 @@ class EventProcessorTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Andersen", self.processor.rpc_dict()["large_text"])
         self.assertNotIn("Colonia", self.processor.rpc_dict()["large_text"])
 
+    async def test_carrier_location_shows_fallback_until_carrier_name_is_known(self):
+        await self.processor({
+            "event": "CarrierLocation",
+            "CarrierType": "FleetCarrier",
+            "CarrierID": 123456,
+            "StarSystem": "Mendindui",
+            "SystemAddress": 4482100368074,
+            "BodyID": 29,
+        })
+
+        rpc = self.processor.rpc_dict()
+        self.assertIn("Fleet Carrier", rpc["large_text"])
+
+        await self.processor({
+            "event": "CarrierStats",
+            "Name": "Andersen",
+            "Callsign": "P07-V3L",
+        })
+        rpc = self.processor.rpc_dict()
+        self.assertIn("Andersen", rpc["large_text"])
+        self.assertNotIn("Fleet Carrier", rpc["large_text"])
+
     async def test_game_mode_stays_visible_until_wing_and_wing_count_uses_four_maximum(self):
         await self.processor({
             "event": "LoadGame",

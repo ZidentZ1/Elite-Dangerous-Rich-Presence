@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Show a generic `Fleet Carrier` label in Discord hover text when carrier location is known but the carrier name has not yet arrived. Replace the fallback with the actual name when `CarrierStats` or a rename event provides it.
+
 ## 5.14.2
 
 - Fix Discord RPC errors when no custom button is configured. Omit the buttons field instead of sending an empty list.

@@ -633,8 +633,11 @@ class EventProcessor:
         if conf.ship_text and active_name:
             large_text.append(active_name)
 
-        if getattr(conf, "carrier_info", True) and (self.carrier_name or self.carrier_callsign):
-            # Show the carrier identity only, without callsign, location, or jump destination.
+        if getattr(conf, "carrier_info", True) and (
+            self.carrier_name or self.carrier_callsign or self.carrier_system
+        ):
+            # CarrierLocation can arrive before the carrier name. Show a generic
+            # label until CarrierStats or a rename event supplies the actual name.
             carrier_label = self.carrier_name or "Fleet Carrier"
             large_text.append(carrier_label)
 
