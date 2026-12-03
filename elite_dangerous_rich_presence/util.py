@@ -1,5 +1,6 @@
 import asyncio
 import calendar
+import re
 import time
 from enum import Enum, auto, unique
 from functools import wraps
@@ -8,7 +9,24 @@ from pathlib import Path
 import httpx
 from loguru import logger
 
-from elite_dangerous_rich_presence import API_LATEST_RELEASE_URL, __version_info__
+from elite_dangerous_rich_presence import API_LATEST_RELEASE_URL, __version__
+
+
+_VERSION_PATTERN = re.compile(r"^[vV]?(\\d+)\\.(\\d+)(?:\\.(\\d+))?$")
+
+
+def parse_release_version(value: str) -> tuple[int, int, int]:
+    """Parse release tags such as v5.13 or v5.13.0 into comparable versions."""
+    match = _VERSION_PATTERN.fullmatch(value.strip())
+    if not match:
+        raise ValueError(f"Unsupported release version: {value!r}")
+    major, minor, patch = match.groups()
+    return int(major), int(minor), int(patch or 0)
+
+
+def is_version_current(current_version: str, latest_release: str) -> bool:
+    """Return True when the installed version is at least the latest release."""
+    return parse_release_version(current_version) >= parse_release_version(latest_release)
 
 
 @unique
@@ -51,29 +69,30 @@ def remove_old_logs(files: list[str]):
 
 
 def is_latest_version() -> bool:
-    response = httpx.get(
-        API_LATEST_RELEASE_URL,
-        headers={
-            "Accept": "application/json",
-            "X-GitHub-Api-Version": "2022-11-28",
-        },
-    )
-    tag_name = response.json().get("tag_name", "V0.0")
-    logger.debug("Checking version, latest tag: {tag_name}", tag_name=tag_name)
+    """Return True when this installation is at least as new as the latest release."""
     try:
-        latest_major, latest_minor = tag_name[1:].split(".")
-        latest_major, latest_minor = int(latest_major), int(latest_minor)
-    except ValueError:
-        logger.warning(
-            "Unable to parse latest release version! Skipping version check."
+        response = httpx.get(
+            API_LATEST_RELEASE_URL,
+            headers={
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+            },
+            timeout=10.0,
         )
-        return True
-    current_major, current_minor = __version_info__
+        response.raise_for_status()
+        tag_name = response.json().get("tag_name")
+        if not isinstance(tag_name, str):
+            raise ValueError("GitHub did not return a release tag.")
 
-    if (
-        latest_major > current_major
-        or latest_major == current_major
-        and latest_minor > current_minor
-    ):
-        return False
-    return True
+        current = parse_release_version(__version__)
+        latest = parse_release_version(tag_name)
+        logger.debug(
+            "Checking version, current: {current}, latest: {latest}",
+            current=current,
+            latest=latest,
+        )
+        return current >= latest
+    except (httpx.HTTPError, ValueError, TypeError) as exc:
+        logger.warning("Unable to check the latest release: {error}", error=exc)
+        # Avoid showing an incorrect update notification when GitHub is unavailable.
+        return True
