@@ -97,7 +97,7 @@ class GeneralOptions(ft.UserControl):
         )
         self.custom_button_label = ft.TextField(
             label="Discord Button Name",
-            hint_text="e.g. View Inara Profile",
+            hint_text="e.g. View Inara News",
             value=settings.general.custom_button_label,
             max_length=32,
             on_blur=self.validate_custom_button_label,
@@ -105,7 +105,7 @@ class GeneralOptions(ft.UserControl):
         )
         self.custom_button_url = ft.TextField(
             label="Discord Button Link",
-            hint_text="e.g. https://inara.cz/elite/cmdr/123456/",
+            hint_text="e.g. https://inara.cz/elite/news/",
             value=settings.general.custom_button_url,
             max_length=512,
             on_blur=self.validate_custom_button_url,
