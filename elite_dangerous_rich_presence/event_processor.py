@@ -534,8 +534,6 @@ class EventProcessor:
             state.append(self.multicrew_mode)
         if conf.cmdr and self.cmdr:
             large_text.append(f"CMDR {self.cmdr}")
-        if conf.power and self.power:
-            large_text.append(self.power)
 
         if self.status is Status.FIGHTER:
             active_vessel = self.fighter
@@ -557,15 +555,11 @@ class EventProcessor:
         if conf.ship_text and active_name:
             large_text.append(active_name)
 
-        if getattr(conf, "carrier_info", True):
+        if getattr(conf, "carrier_info", True) and (self.carrier_name or self.carrier_callsign):
+            # Show the carrier identity only. Keep its current system and jump
+            # destination out of the large-image hover text.
             carrier_label = self.carrier_name or "Fleet Carrier"
-            carrier_bits = [carrier_label]
-            if self.carrier_callsign:
-                carrier_bits.append(f"({self.carrier_callsign})")
-            if self.carrier_system:
-                carrier_bits.append(f"@ {self.carrier_system}")
-            if self.carrier_name or self.carrier_callsign or self.carrier_system or self.carrier_destination:
-                large_text.append(" ".join(carrier_bits))
+            large_text.append(carrier_label)
 
         if conf.time_elapsed and self.secs_elapsed:
             start = str(self.secs_elapsed)
