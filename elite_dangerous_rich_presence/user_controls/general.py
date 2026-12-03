@@ -1,4 +1,5 @@
 from typing import Any
+from urllib.parse import urlsplit
 
 import flet as ft
 from flet_core.types import (
@@ -82,6 +83,22 @@ class GeneralOptions(ft.UserControl):
             on_blur=self.validate_journal_path,
             on_submit=self.validate_journal_path,
         )
+        self.custom_button_label = ft.TextField(
+            label="Discord Button Name",
+            hint_text="e.g. View Inara News",
+            value=settings.general.custom_button_label,
+            max_length=32,
+            on_blur=self.validate_custom_button_label,
+            on_submit=self.validate_custom_button_label,
+        )
+        self.custom_button_url = ft.TextField(
+            label="Discord Button Link",
+            hint_text="e.g. https://inara.cz/elite/news/",
+            value=settings.general.custom_button_url,
+            max_length=512,
+            on_blur=self.validate_custom_button_url,
+            on_submit=self.validate_custom_button_url,
+        )
 
     @save_afterwards
     async def reset_journal_path(self, event: ft.ControlEvent):
@@ -109,6 +126,33 @@ class GeneralOptions(ft.UserControl):
     @save_afterwards
     async def set_check_updates(self, event: ft.ControlEvent):
         settings.general.check_updates = event.control.value
+
+    @save_afterwards
+    async def validate_custom_button_label(self, event: ft.ControlEvent):
+        value = (event.control.value or "").strip()
+        if len(value) > 32:
+            event.control.error_text = "Discord button names must be 32 characters or fewer."
+            await event.control.update_async()
+            return
+        event.control.error_text = None
+        settings.general.custom_button_label = value
+
+    @save_afterwards
+    async def validate_custom_button_url(self, event: ft.ControlEvent):
+        value = (event.control.value or "").strip()
+        if value:
+            parsed_url = urlsplit(value)
+            if (
+                parsed_url.scheme != "https"
+                or not parsed_url.netloc
+                or parsed_url.username
+                or parsed_url.password
+            ):
+                event.control.error_text = "Enter a valid HTTPS link."
+                await event.control.update_async()
+                return
+        event.control.error_text = None
+        settings.general.custom_button_url = value
 
     @save_afterwards
     async def set_loglevel(self, event: ft.ControlEvent):
@@ -153,6 +197,15 @@ class GeneralOptions(ft.UserControl):
                                 ),
                             ],
                         ),
+                        ft.Divider(),
+                        ft.ListTile(title=ft.Text("Custom Discord Button")),
+                        ft.Text(
+                            "Add one optional button to your Discord Rich Presence. "
+                            "Leave either field empty to hide it.",
+                            size=12,
+                        ),
+                        self.custom_button_label,
+                        self.custom_button_url,
                         self.journal_path,
                         ft.Dropdown(
                             label="Logging Level",

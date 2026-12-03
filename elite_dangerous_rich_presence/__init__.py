@@ -1,5 +1,5 @@
-__version__ = "5.12"
-__version_info__ = (5, 12)
+__version__ = "5.13"
+__version_info__ = (5, 13)
 
 LATEST_RELEASE_URL = (
     "https://github.com/ZidentZ1/Elite-Dangerous-Rich-Presence/releases/latest"

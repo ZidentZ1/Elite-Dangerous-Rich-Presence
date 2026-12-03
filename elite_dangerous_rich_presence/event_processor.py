@@ -2,6 +2,7 @@ import json
 from enum import Enum, auto
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 from loguru import logger
@@ -61,6 +62,8 @@ SHIP_IMAGES: dict[str, str] = _VESSEL_DATA.get("SHIP_IMAGES", {})
 VESSELS = SHIPS | SUITS | SRVS | SLVS | FIGHTERS
 
 DEFAULT_IMAGE = "elite-dangerous-logo-2018"
+
+WING_CREW_IMAGE = "https://raw.githubusercontent.com/ZidentZ1/Elite-Dangerous-Rich-Presence/feature/2026-ships-and-presence/images/wing-crew-icon.png"
 
 
 class Status(Enum):
@@ -520,13 +523,19 @@ class EventProcessor:
             self.multicrew_mode = "Multicrew"
             return
 
-    def rpc_dict(self) -> dict[str, str | None]:
+    def rpc_dict(self) -> dict[str, Any]:
         state: list[str] = []
         large_text: list[str] = []
         details: str | None = None
         start: str | None = None
         large_image = DEFAULT_IMAGE
+        small_image: str | None = None
+        small_text: str | None = None
         conf = settings.rich_presence
+
+        if self.multicrew_mode in {"Wing", "Multicrew"}:
+            small_image = WING_CREW_IMAGE
+            small_text = self.multicrew_mode
 
         if conf.gamemode and self.game_mode:
             state.append(self.game_mode)
@@ -534,8 +543,6 @@ class EventProcessor:
             state.append(self.multicrew_mode)
         if conf.cmdr and self.cmdr:
             large_text.append(f"CMDR {self.cmdr}")
-        if conf.power and self.power:
-            large_text.append(self.power)
 
         if self.status is Status.FIGHTER:
             active_vessel = self.fighter
@@ -557,17 +564,10 @@ class EventProcessor:
         if conf.ship_text and active_name:
             large_text.append(active_name)
 
-        if getattr(conf, "carrier_info", True):
+        if getattr(conf, "carrier_info", True) and (self.carrier_name or self.carrier_callsign):
+            # Show the carrier identity only, without callsign, location, or jump destination.
             carrier_label = self.carrier_name or "Fleet Carrier"
-            carrier_bits = [carrier_label]
-            if self.carrier_callsign:
-                carrier_bits.append(f"({self.carrier_callsign})")
-            if self.carrier_system:
-                carrier_bits.append(f"@ {self.carrier_system}")
-            if self.carrier_destination:
-                carrier_bits.append(f"Jumping to {self.carrier_destination}")
-            if self.carrier_name or self.carrier_callsign or self.carrier_system or self.carrier_destination:
-                large_text.append(" ".join(carrier_bits))
+            large_text.append(carrier_label)
 
         if conf.time_elapsed and self.secs_elapsed:
             start = str(self.secs_elapsed)
@@ -603,10 +603,26 @@ class EventProcessor:
         if conf.ship_icon and active_vessel:
             large_image = SHIP_IMAGES.get(active_vessel, DEFAULT_IMAGE)
 
-        return {
+        rpc: dict[str, Any] = {
             "state": " | ".join(state) or None,
             "details": details,
             "start": start,
             "large_text": " | ".join(large_text)[:128] or None,
             "large_image": large_image,
+            "small_text": small_text,
+            "small_image": small_image,
         }
+
+        # Discord supports up to two RPC buttons. This fork exposes one user-configured button.
+        button_label = settings.general.custom_button_label.strip()
+        button_url = settings.general.custom_button_url.strip()
+        parsed_url = urlsplit(button_url)
+        if (
+            button_label
+            and len(button_label) <= 32
+            and parsed_url.scheme == "https"
+            and parsed_url.netloc
+        ):
+            rpc["buttons"] = [{"label": button_label, "url": button_url}]
+
+        return rpc

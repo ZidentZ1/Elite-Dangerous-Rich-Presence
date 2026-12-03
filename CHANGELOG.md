@@ -1,15 +1,21 @@
 # Changelog
 
+## 5.13
+
+- Add a configurable custom Discord Rich Presence button with a user-defined label and HTTPS URL.
+- Add the Wing and Multicrew indicator as the small Rich Presence image.
+- Simplify ship and Fleet Carrier hover text.
+- Improve release version comparison so the existing startup check accepts both two-part and three-part tags.
+- Preserve all 5.12 vessel, fighter, and Fleet Carrier functionality.
+
 ## 5.12
 
 - Add the three standard ship-launched fighters and three Guardian fighters to the vessel catalogue.
 - Identify the active player-controlled fighter by matching RestockVehicle and LaunchFighter journal IDs.
 - Use a generic fighter label and the standard icon when the fighter type or its official artwork is unavailable.
-
 - Map every ship journal ID to official Frontier ship artwork, plus Nomad, Scorpion and Rhino vehicle artwork.
 - Use the standard Elite Dangerous presence icon when a direct vessel image is not mapped. The Scarab awaits a verified direct official image URL.
 - Fix the Windows build workflow ZIP filename so the 5.12 artifact uploads correctly.
-
 - Include `vessels.json` inside the Windows application package.
 - Load the current vessel catalogue from the active development branch.
 - Replace the Lynx Highliner trailer thumbnail with clean official artwork.

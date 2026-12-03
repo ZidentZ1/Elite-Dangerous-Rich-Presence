@@ -51,14 +51,22 @@ jobs:
           }
 
       - name: Package application folder
+        id: package
         shell: pwsh
         run: |
-          Compress-Archive -Path "dist/Elite Dangerous Rich Presence/*" -DestinationPath "Elite-Dangerous-Rich-Presence-5.12-Windows-x64.zip" -Force
+          $version = (Select-String -Path pyproject.toml -Pattern '^version = "([^"]+)"$').Matches.Groups[1].Value
+          if (-not $version) {
+            throw "Could not read the project version from pyproject.toml."
+          }
+          $asset = "Elite-Dangerous-Rich-Presence-$version-Windows-x64.zip"
+          Compress-Archive -Path "dist/Elite Dangerous Rich Presence/*" -DestinationPath $asset -Force
+          "asset=$asset" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
-          name: Elite-Dangerous-Rich-Presence-5.12-Windows-x64
-          path: Elite-Dangerous-Rich-Presence-5.12-Windows-x64.zip
+          name: Elite-Dangerous-Rich-Presence-${{ steps.package.outputs.version }}-Windows-x64
+          path: ${{ steps.package.outputs.asset }}
           if-no-files-found: error
           retention-days: 30

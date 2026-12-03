@@ -1,38 +1,50 @@
 name: Publish Windows Release
 
 on:
-  push:
-    branches:
-      - master
-    paths:
-      - ".github/workflows/release-windows.yml"
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release tag, for example v5.12.0"
-        required: true
-        default: "v5.12.0"
+        description: "Release tag matching pyproject.toml, for example v5.13"
+        required: false
+        default: ""
         type: string
+  push:
+    branches:
+      - master
 
 permissions:
   contents: write
 
 jobs:
   publish:
-    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Publish v5.12.0'
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')
     runs-on: windows-latest
     steps:
       - name: Validate release request
+        id: validate
         shell: pwsh
         env:
-          RELEASE_TAG: ${{ inputs.release_tag || 'v5.12.0' }}
+          REQUESTED_TAG: ${{ inputs.release_tag }}
         run: |
           if ($env:GITHUB_REF -ne 'refs/heads/master') {
             throw 'Run this workflow from the master branch.'
           }
-          if ($env:RELEASE_TAG -notmatch '^v[0-9]+[.][0-9]+[.][0-9]+$') {
-            throw 'Use a release tag such as v5.12.0.'
+          $projectVersion = (Select-String -Path pyproject.toml -Pattern '^version = "([^"]+)"$').Matches.Groups[1].Value
+          if (-not $projectVersion) {
+            throw 'Could not read the project version from pyproject.toml.'
           }
+          $expectedTag = "v$projectVersion"
+          $releaseTag = $env:REQUESTED_TAG
+          if ([string]::IsNullOrWhiteSpace($releaseTag)) {
+            $releaseTag = $expectedTag
+          }
+          if ($releaseTag -notmatch '^v[0-9]+[.][0-9]+(?:[.][0-9]+)?$') {
+            throw 'Use a release tag such as v5.13 or v5.13.0.'
+          }
+          if ($releaseTag -ne $expectedTag) {
+            throw "Release tag must match pyproject.toml version $expectedTag."
+          }
+          "release_tag=$releaseTag" >> $env:GITHUB_OUTPUT
 
       - name: Check out source
         uses: actions/checkout@v4
@@ -68,7 +80,7 @@ jobs:
         id: package
         shell: pwsh
         env:
-          RELEASE_TAG: ${{ inputs.release_tag || 'v5.12.0' }}
+          RELEASE_TAG: ${{ steps.validate.outputs.release_tag }}
         run: |
           $version = $env:RELEASE_TAG.Substring(1)
           $asset = "Elite-Dangerous-Rich-Presence-$version-Windows-x64.zip"
@@ -78,9 +90,9 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3.0.4
         with:
-          tag_name: ${{ inputs.release_tag || 'v5.12.0' }}
+          tag_name: ${{ steps.validate.outputs.release_tag }}
           target_commitish: ${{ github.sha }}
-          name: Elite Dangerous Rich Presence ${{ inputs.release_tag || 'v5.12.0' }}
+          name: Elite Dangerous Rich Presence ${{ steps.validate.outputs.release_tag }}
           body_path: RELEASE_NOTES.md
           files: ${{ steps.package.outputs.asset }}
           draft: false
